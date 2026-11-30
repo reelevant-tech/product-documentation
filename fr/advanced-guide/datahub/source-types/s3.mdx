@@ -24,7 +24,7 @@ La source S3 récupère des fichiers de données depuis un bucket Amazon S3 ou t
 |-------|-------------|
 | `endpoint` | URL d'endpoint personnalisée pour les services compatibles S3. Par défaut `https://s3.amazonaws.com` pour AWS S3 standard. |
 | `region` | La région AWS où se trouve le bucket (par ex. `eu-west-1`, `us-east-1`). |
-| `processType` | Mode de traitement des fichiers lors de l'utilisation de chemins wildcards : `last_unprocess` *(par défaut)*, `all_unprocess` ou `all`. |
+| `processType` | Mode de traitement des fichiers lors de l'utilisation de chemins wildcards : `last_unprocess`, `all_unprocess` *(par défaut)* ou `all`. |
 | `ignoreFilesBefore` *(optionnel)* | Ignorer les fichiers modifiés avant cette date-heure ISO 8601 avec les chemins wildcards. Consultez [Ignorer les fichiers antérieurs à une date](/fr/advanced-guide/datahub/ignore-older-files). |
 | `assumeRole` | Lit un bucket appartenant à un autre compte AWS en endossant un rôle IAM (voir [Accès inter-comptes](#acces-inter-comptes-avec-assumerole) ci-dessous). |
 
@@ -140,8 +140,8 @@ Lors de l'utilisation de chemins wildcards, vous pouvez configurer la manière d
 
 | Valeur `processType` | Description |
 |------|-------------|
-| `last_unprocess` *(par défaut)* | Traite uniquement le fichier le plus récent qui n'a pas encore été traité. Idéal pour les exports de datasets complets où seul le dernier fichier importe. |
-| `all_unprocess` | Traite tous les fichiers qui n'ont pas encore été traités. Utile pour les exports incrémentaux/delta. |
+| `last_unprocess` | Traite uniquement le fichier le plus récent qui n'a pas encore été traité. Idéal pour les exports de datasets complets où seul le dernier fichier importe. |
+| `all_unprocess` *(par défaut)* | Traite tous les fichiers qui n'ont pas encore été traités. Utile pour les exports incrémentaux/delta. |
 | `all` | Traite tous les fichiers correspondants à chaque synchronisation, qu'ils aient été traités auparavant ou non. Utile pour les datasets complets répartis sur plusieurs fichiers avec les mêmes noms. |
 
 Pour exclure les fichiers correspondants modifiés avant une date donnée, définissez `ignoreFilesBefore` ; consultez [Ignorer les fichiers antérieurs à une date](/fr/advanced-guide/datahub/ignore-older-files).

@@ -25,7 +25,7 @@ The GCS (Google Cloud Storage) source retrieves data files from a GCS bucket. Us
 
 | Field | Description |
 |-------|-------------|
-| `processType` | File processing mode when using wildcard paths: `last_unprocess` *(default)*, `all_unprocess`, or `all`. |
+| `processType` | File processing mode when using wildcard paths: `last_unprocess`, `all_unprocess` *(default)*, or `all`. |
 | `ignoreFilesBefore` *(optional)* | Skip objects whose current version was created before this ISO 8601 date-time when using wildcard paths. See [Ignore Files Before a Date](/advanced-guide/datahub/ignore-older-files). |
 
 <Tip>
@@ -82,8 +82,8 @@ When using wildcard paths, you can configure how files are selected via the `pro
 
 | `processType` value | Description |
 |------|-------------|
-| `last_unprocess` *(default)* | Process only the most recent file that hasn't been processed yet. Ideal for full-dataset exports where only the latest file matters. |
-| `all_unprocess` | Process all files that haven't been processed yet. Useful for incremental/delta exports. |
+| `last_unprocess` | Process only the most recent file that hasn't been processed yet. Ideal for full-dataset exports where only the latest file matters. |
+| `all_unprocess` *(default)* | Process all files that haven't been processed yet. Useful for incremental/delta exports. |
 | `all` | Process all matching files on every sync, regardless of whether they were processed before. Useful for full datasets split across multiple files with the same names. |
 
 To exclude matching objects whose current version was created before a date, set `ignoreFilesBefore`; see [Ignore Files Before a Date](/advanced-guide/datahub/ignore-older-files).
