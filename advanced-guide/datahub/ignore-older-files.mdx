@@ -81,7 +81,15 @@ Set the cutoff just before the new full file is uploaded, for example a few minu
 
 For File Upload, `processType` is not used. To read the full file and every later delta, the Datasource must use the **Keep Previous Data** update mode. With any other update mode, each import reads only the most recent file.
 
-For FTP, SFTP, Amazon S3, and Google Cloud Storage, the default `"processType": "all_unprocess"` reads the full file and every later delta. With `last_unprocess`, each import reads only the most recent unprocessed file.
+For FTP, SFTP, Amazon S3, and Google Cloud Storage, `processType` sets which files each import reads. The default is `all_unprocess`.
+
+| `processType` | Files read by each import |
+|---------------|---------------------------|
+| `all_unprocess` *(default)* | Every matching file not read yet: the full file, then every later delta. |
+| `last_unprocess` | Only the most recent matching file not read yet. |
+| `all` | Every matching file, including files already read. |
+
+A value saved in the source options replaces the default.
 
 See the [FTP/SFTP](/advanced-guide/datahub/source-types/ftp-sftp#file-processing-modes), [Amazon S3](/advanced-guide/datahub/source-types/s3#file-processing-modes), and [Google Cloud Storage](/advanced-guide/datahub/source-types/gcs#file-processing-modes) pages for their processing modes.
 
