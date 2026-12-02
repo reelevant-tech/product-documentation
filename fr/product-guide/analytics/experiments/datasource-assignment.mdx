@@ -23,9 +23,9 @@ Si d'autres canaux utilisent aussi ce champ, les résultats mesurent l'effet com
 
 ## Configuration
 
-1. Créez une expérimentation ou modifiez un brouillon ou une expérimentation prête, puis allez dans **Variantes et répartition**.
-2. Gardez l'**Unité de randomisation** sur **Par client** : une Datasource ne fonctionne pas avec **Par affichage**.
-3. Dans **Affectation des variantes**, choisissez **Depuis une source de données**.
+1. Créez une expérimentation ou modifiez un brouillon ou une expérimentation prête.
+2. Dans **Général**, choisissez **Conversions** ou **Revenu** comme **Métrique cible** : une Datasource ne fonctionne pas avec **Clics**.
+3. Dans **Variantes et répartition**, sous **Affectation des variantes**, choisissez **Depuis une source de données**.
 4. Sous **Source de données**, choisissez une Datasource CRM publiée qui contient l'identifiant client utilisé par votre Workflow. Cela crée une condition par variante. La changer ensuite efface les règles de toutes les conditions.
 5. Sous **Qui reçoit chaque variante**, ajoutez au moins une règle (champ, opérateur, valeur) à la condition de chaque variante. Combinez les règles avec **ET/OU**.
 

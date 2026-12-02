@@ -23,9 +23,9 @@ If other channels also use this field, results measure the combined effect of ev
 
 ## Set it up
 
-1. Create an experiment, or edit a **Draft** or **Ready** one, then go to **Variants and allocation**.
-2. Keep **Randomization unit** on **Per customer**: a Datasource cannot be used with **Per display**.
-3. Under **Variant assignment**, choose **From a datasource**.
+1. Create an experiment, or edit a **Draft** or **Ready** one.
+2. In **General**, choose **Conversions** or **Revenue** as the **Target metric**: a Datasource cannot be used with **Clicks**.
+3. In **Variants and allocation**, under **Variant assignment**, choose **From a datasource**.
 4. Under **Datasource**, choose a published CRM Datasource that contains the customer identifier used by your Workflow. This creates one condition per variant. Changing it later clears the rules of every condition.
 5. Under **Who gets each variant**, add at least one rule (field, operator, value) to each variant's condition. Combine rules with **and/or**.
 

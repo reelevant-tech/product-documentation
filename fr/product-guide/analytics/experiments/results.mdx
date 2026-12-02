@@ -20,8 +20,7 @@ Le haut de la page rappelle la configuration de l'expérimentation.
 | **Hypothèse métier** | Ce que l'expérimentation doit démontrer. |
 | **Type** et **Statut** | Le type d'expérimentation et son étape dans le cycle de vie. |
 | **Période** | Quand l'expérimentation a démarré, et quand elle s'est terminée. |
-| **Unité de randomisation** | **Par client** ou **Par affichage**. |
-| **Métrique de succès** | La métrique qui sert à juger les variantes. |
+| **Métrique cible** | La métrique qui sert à juger les variantes. |
 | **Participants** | Les clients (ou affichages) exposés à l'expérimentation, toutes variantes confondues. |
 | **Répartition du trafic** | La part de trafic configurée pour chaque variante. |
 
@@ -33,11 +32,11 @@ L'en-tête compare un [traitement](/fr/glossary) (une variante autre que la réf
 
 ### Écart vs référence
 
-**Écart vs** suivi du nom de votre référence affiche l'écart relatif sur la métrique de succès (l'[Uplift](/fr/glossary)). Par exemple, +8,7 % sur **Revenu par client** signifie que les clients du traitement dépensent en moyenne 8,7 % de plus que ceux de la référence.
+**Écart vs** suivi du nom de votre référence affiche l'écart relatif sur la métrique de succès (l'[Uplift](/fr/glossary)). Par exemple, +8,7 % sur **Revenu** signifie que les clients du traitement dépensent en moyenne 8,7 % de plus que ceux de la référence.
 
-À côté, un second chiffre donne le même écart dans l'unité de la métrique. Les taux l'affichent en points de pourcentage (pts), comme **Écart de taux de conversion unique (pts)**.
+À côté, un second chiffre donne le même écart dans l'unité de la métrique. Les taux l'affichent en points de pourcentage (pts), comme **Écart de taux de clic unique (pts)**.
 
-Avec **Revenu par client**, **Revenu incrémental** estime le revenu apporté par le traitement : l'écart par client multiplié par ses participants. Comme l'écart, c'est une estimation : ne vous y fiez que si le traitement est en **Hausse significative**.
+Avec **Revenu**, **Revenu incrémental** estime le revenu apporté par le traitement : l'écart par client multiplié par ses participants. Comme l'écart, c'est une estimation : ne vous y fiez que si le traitement est en **Hausse significative**.
 
 ### Intervalle de confiance à 95 %
 
@@ -71,7 +70,7 @@ Le tableau **Résultats par variante** liste toutes les variantes, la référenc
 | Colonne | Ce qu'elle affiche |
 |---------|--------------------|
 | **Participants** | Les participants de cette variante. |
-| Métrique de succès | La valeur de la variante sur la métrique de succès, comme **Revenu par client**. |
+| Métrique de succès | La valeur de la variante sur la métrique de succès, comme **Revenu**. |
 | **Écart vs** référence | L'écart de la variante sur la métrique de succès. |
 | **Significativité** | Le même libellé que dans l'en-tête. |
 | **Clics uniques** | Les participants avec au moins un clic. |
@@ -79,7 +78,7 @@ Le tableau **Résultats par variante** liste toutes les variantes, la référenc
 | **Achats** | Les achats faits par les participants. |
 | **Chiffre d'affaires** | Le revenu des achats des participants. |
 
-Avec **Par affichage**, le tableau n'affiche que les clics : un affichage ne peut pas être relié à un achat.
+Avec **Clics**, le tableau n'affiche que les clics : un affichage ne peut pas être relié à un achat.
 
 ### Comment les achats sont comptés
 
