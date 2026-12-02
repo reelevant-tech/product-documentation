@@ -40,7 +40,7 @@ The options are grouped in three blocks:
 | `type` | Yes | `s3`, the only value today. |
 | `bucket` | With `latest_metadata` | The bucket of the table. Leave it out with a `glue` catalog, whose table gives the location of its files. |
 | `path` | With `latest_metadata` | The folder of the table, the one that holds `metadata/` and `data/`. Leave it out with a `glue` catalog. |
-| `region` | No | The AWS region of the bucket, e.g. `eu-west-3`. Defaults to `us-east-1`. |
+| `region` | No | The AWS region of the bucket, e.g. `eu-west-3`. Defaults to `us-east-1`. Without an `endpoint`, it must be an AWS region. |
 | `endpoint` | No | The URL of an S3-compatible service. Leave it empty for AWS. |
 | `accessKey`, `secretKey` | No | An access key that can read the table. Leave both empty with `assumeRole` to use Reelevant's credentials. |
 | `assumeRole` | Without a key | The IAM role Reelevant assumes to read the table. It takes the same options and the same trust policy as for the [Amazon S3 source](/advanced-guide/datahub/source-types/s3#cross-account-access-with-assumerole). |
@@ -89,7 +89,7 @@ The Iceberg source only reads rows. The update strategy of the Datasource decide
 | `snapshot` | Replaces the whole Datasource at each import. | Adds the whole table again at each import, creating duplicates. | Updates and adds rows. Rows deleted from the table stay. | Updates and adds rows, and deletes those the import no longer sends for each value. |
 | `changed_partitions` | Rejected: it would delete the partitions that were not read. | Rejected: it would add the rewritten partitions again. | Updates and adds rows. Rows deleted from the table stay. | Recommended, with `overwriteBy` set to `field`. Any other field is rejected. |
 
-`changed_partitions` with **Upsert** and replace by field on the partition column suits tables rewritten partition by partition, such as orders recomputed over the last days. Each import replaces the rows of every rewritten partition, and deletes the rows these partitions lost. The [safety limit](/advanced-guide/datahub/expire-upsert-rows#safety-limit) applies to these deletions.
+`changed_partitions` with **Upsert** and replace by field on the partition column suits tables rewritten partition by partition, such as orders recomputed over the last days. Each import replaces the rows of every rewritten partition, and deletes the rows these partitions lost, even when a partition lost all of them. The [safety limit](/advanced-guide/datahub/expire-upsert-rows#safety-limit) applies to these deletions. When it keeps the rows, Reelevant keeps the version it read before, so the next import reads these partitions again.
 
 ### Worked example
 
@@ -132,7 +132,7 @@ Iceberg data types are converted as follows:
 |--------------|-------------|
 | `boolean`, `int`, `float`, `double`, `string` | As is. |
 | `long` | A number. Values beyond 2^53 keep their exact value. |
-| `decimal` | A number. |
+| `decimal` | A number, or a text when a number would round it, e.g. a 38-digit identifier. |
 | `date`, `timestamp`, `timestamptz` | A date, to the millisecond. Inside a `struct`, `list` or `map`, an ISO 8601 text. |
 | `time` | The number of milliseconds since midnight. |
 | `uuid` | A text with dashes. |
@@ -156,15 +156,15 @@ Fields keep the column order of the table. Every column is read, then only the s
 </Info>
 
 <Info>
-  When the table has no new version since the previous import, the import reads no rows. The [Datasource logs](/advanced-guide/datahub/logs) then warn that 0 rows were ingested.
+  When the table has no new version since the previous import, the import reads no rows and raises no warning: an unchanged table is expected.
 </Info>
 
 <Info>
-  When every row of a partition is deleted, the import sends no row for it, so replace by field keeps its old rows. See [Expiring Upsert Rows](/advanced-guide/datahub/expire-upsert-rows#replace-by-field).
+  Unlike the other sources, the Iceberg source tells replace by field which partitions it read, rows or not. A partition whose rows were all deleted is therefore cleared too. After a full read, so are the partitions the table no longer has. See [Expiring Upsert Rows](/advanced-guide/datahub/expire-upsert-rows#replace-by-field).
 </Info>
 
 <Warning>
-  Some writers replace a partition in two commits: a delete, then an append. An import that runs between them reads the partition empty or partial, and replace by field deletes the missing rows until the next import. Schedule imports after the writer's refresh window, or ask the data team to replace partitions in a single commit, for example with `INSERT OVERWRITE`.
+  Some writers replace a partition in two commits: a delete, then an append. An import that runs between them reads the partition empty or partial. The safety limit usually keeps the missing rows, and the next import reads the partition again once the append is committed. To avoid the gap, schedule imports after the writer's refresh window, or ask the data team to replace partitions in a single commit, for example with `INSERT OVERWRITE`.
 </Warning>
 
 ## Limitations

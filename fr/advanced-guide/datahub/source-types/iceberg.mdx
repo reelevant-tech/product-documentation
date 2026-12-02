@@ -40,7 +40,7 @@ Les options sont regroupées en trois blocs :
 | `type` | Oui | `s3`, la seule valeur aujourd'hui. |
 | `bucket` | Avec `latest_metadata` | Le bucket de la table. Laissez-le vide avec un catalogue `glue`, dont la table indique l'emplacement de ses fichiers. |
 | `path` | Avec `latest_metadata` | Le dossier de la table, celui qui contient `metadata/` et `data/`. Laissez-le vide avec un catalogue `glue`. |
-| `region` | Non | La région AWS du bucket, par ex. `eu-west-3`. Par défaut `us-east-1`. |
+| `region` | Non | La région AWS du bucket, par ex. `eu-west-3`. Par défaut `us-east-1`. Sans `endpoint`, ce doit être une région AWS. |
 | `endpoint` | Non | L'URL d'un service compatible S3. Laissez-le vide pour AWS. |
 | `accessKey`, `secretKey` | Non | Une clé d'accès qui peut lire la table. Laissez les deux vides avec `assumeRole` pour utiliser les identifiants de Reelevant. |
 | `assumeRole` | Sans clé | Le rôle IAM que Reelevant assume pour lire la table. Il prend les mêmes options et la même politique de confiance que pour la [source Amazon S3](/fr/advanced-guide/datahub/source-types/s3#accès-inter-comptes-avec-assumerole). |
@@ -89,7 +89,7 @@ La source Iceberg ne fait que lire des lignes. La stratégie de mise à jour de 
 | `snapshot` | Remplace toute la Datasource à chaque import. | Ajoute à nouveau toute la table à chaque import, ce qui crée des doublons. | Met à jour et ajoute des lignes. Les lignes supprimées de la table restent. | Met à jour et ajoute des lignes, et supprime, pour chaque valeur, celles que l'import n'envoie plus. |
 | `changed_partitions` | Refusé : supprimerait les partitions non lues. | Refusé : ajouterait à nouveau les partitions réécrites. | Met à jour et ajoute des lignes. Les lignes supprimées de la table restent. | Recommandé, avec `overwriteBy` égal à `field`. Tout autre champ est refusé. |
 
-`changed_partitions` avec **Upsert** et le remplacement par champ sur la colonne de partition convient aux tables réécrites partition par partition, comme des commandes recalculées sur les derniers jours. Chaque import remplace les lignes de chaque partition réécrite, et supprime les lignes que ces partitions ont perdues. La [limite de sécurité](/fr/advanced-guide/datahub/expire-upsert-rows#limite-de-sécurité) s'applique à ces suppressions.
+`changed_partitions` avec **Upsert** et le remplacement par champ sur la colonne de partition convient aux tables réécrites partition par partition, comme des commandes recalculées sur les derniers jours. Chaque import remplace les lignes de chaque partition réécrite, et supprime les lignes que ces partitions ont perdues, même quand une partition les a toutes perdues. La [limite de sécurité](/fr/advanced-guide/datahub/expire-upsert-rows#limite-de-sécurité) s'applique à ces suppressions. Lorsqu'elle garde les lignes, Reelevant garde la version lue précédemment, et l'import suivant relit donc ces partitions.
 
 ### Exemple
 
@@ -132,7 +132,7 @@ Les types de données Iceberg sont convertis ainsi :
 |--------------|---------------|
 | `boolean`, `int`, `float`, `double`, `string` | Tel quel. |
 | `long` | Un nombre. Les valeurs au-delà de 2^53 gardent leur valeur exacte. |
-| `decimal` | Un nombre. |
+| `decimal` | Un nombre, ou un texte lorsqu'un nombre l'arrondirait, par ex. un identifiant de 38 chiffres. |
 | `date`, `timestamp`, `timestamptz` | Une date, à la milliseconde. Dans un `struct`, une `list` ou une `map`, un texte ISO 8601. |
 | `time` | Le nombre de millisecondes depuis minuit. |
 | `uuid` | Un texte avec tirets. |
@@ -156,15 +156,15 @@ Les champs gardent l'ordre des colonnes de la table. Toutes les colonnes sont lu
 </Info>
 
 <Info>
-  Lorsque la table n'a pas de nouvelle version depuis l'import précédent, l'import ne lit aucune ligne. Les [logs de la Datasource](/fr/advanced-guide/datahub/logs) signalent alors que 0 ligne a été ingérée.
+  Lorsque la table n'a pas de nouvelle version depuis l'import précédent, l'import ne lit aucune ligne et ne lève aucun avertissement : une table inchangée est un cas attendu.
 </Info>
 
 <Info>
-  Lorsque toutes les lignes d'une partition sont supprimées, l'import n'envoie aucune ligne pour elle, et le remplacement par champ garde ses anciennes lignes. Voir [Faire expirer les lignes Upsert](/fr/advanced-guide/datahub/expire-upsert-rows#remplacement-par-champ).
+  Contrairement aux autres sources, la source Iceberg indique au remplacement par champ les partitions qu'elle a lues, avec ou sans lignes. Une partition dont toutes les lignes ont été supprimées est donc vidée elle aussi. Après une lecture complète, les partitions que la table n'a plus le sont aussi. Voir [Faire expirer les lignes Upsert](/fr/advanced-guide/datahub/expire-upsert-rows#remplacement-par-champ).
 </Info>
 
 <Warning>
-  Certains outils remplacent une partition en deux commits : une suppression, puis un ajout. Un import qui tombe entre les deux lit la partition vide ou partielle, et le remplacement par champ supprime les lignes manquantes jusqu'à l'import suivant. Planifiez les imports après la fenêtre de recalcul, ou demandez à l'équipe data de remplacer les partitions en un seul commit, par exemple avec `INSERT OVERWRITE`.
+  Certains outils remplacent une partition en deux commits : une suppression, puis un ajout. Un import qui tombe entre les deux lit la partition vide ou partielle. La limite de sécurité garde en général les lignes manquantes, et l'import suivant relit la partition une fois l'ajout validé. Pour éviter cet écart, planifiez les imports après la fenêtre de recalcul, ou demandez à l'équipe data de remplacer les partitions en un seul commit, par exemple avec `INSERT OVERWRITE`.
 </Warning>
 
 ## Limites
