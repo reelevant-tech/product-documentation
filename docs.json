@@ -230,6 +230,7 @@
                       "advanced-guide/datahub/source-types/snowflake",
                       "advanced-guide/datahub/source-types/gcs",
                       "advanced-guide/datahub/source-types/s3",
+                      "advanced-guide/datahub/source-types/iceberg",
                       "advanced-guide/datahub/source-types/kafka",
                       "advanced-guide/datahub/source-types/datasource-reference"
                     ]
@@ -743,6 +744,7 @@
                       "fr/advanced-guide/datahub/source-types/snowflake",
                       "fr/advanced-guide/datahub/source-types/gcs",
                       "fr/advanced-guide/datahub/source-types/s3",
+                      "fr/advanced-guide/datahub/source-types/iceberg",
                       "fr/advanced-guide/datahub/source-types/kafka",
                       "fr/advanced-guide/datahub/source-types/datasource-reference"
                     ]
