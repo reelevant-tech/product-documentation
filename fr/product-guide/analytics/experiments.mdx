@@ -17,10 +17,10 @@ Les expérimentations sont activées sur demande : contactez votre interlocuteur
 
 ![Sélecteur de type présentant les objectifs Groupe témoin global et Test A/B continu](/images/analytics/experiment-type-picker-fr.png)
 
-| Type | Objectif | Variantes | **Unité de randomisation** | Fin |
+| Type | Objectif | Variantes | **Métrique cible** | Fin |
 |------|----------|-----------|------------------------|-----|
-| **Groupe témoin global** | **Mesurer l'impact incrémental** | Exactement deux : **référence** et [**traitement**](/fr/glossary) | Toujours **Par client** | Pas de fin automatique ; vous pouvez la conclure manuellement. |
-| **Test A/B continu** | **Comparer des variantes** | Deux à quatre, dont une **référence** | **Par client** ou **Par affichage** | Vous la concluez quand vous le souhaitez. |
+| **Groupe témoin global** | **Mesurer l'impact incrémental** | Exactement deux : **référence** et [**traitement**](/fr/glossary) | **Conversions** ou **Revenu** | Pas de fin automatique ; vous pouvez la conclure manuellement. |
+| **Test A/B continu** | **Comparer des variantes** | Deux à quatre, dont une **référence** | **Clics**, **Conversions** ou **Revenu** | Vous la concluez quand vous le souhaitez. |
 
 Un **Groupe témoin global** conserve une partie de votre audience sur l'expérience non personnalisée. Vous pouvez ainsi mesurer la valeur ajoutée par la personnalisation.
 
@@ -45,10 +45,9 @@ Sélectionnez **Afficher les archivées** pour voir les expérimentations archiv
 
 1. Dans la liste des expérimentations, sélectionnez **Créer une expérimentation**.
 2. Sous **Quel est votre objectif ?**, choisissez **Mesurer l'impact incrémental** ou **Comparer des variantes**.
-3. Dans **Général**, renseignez le **Nom** et l'**Hypothèse métier**.
-4. Dans **Variantes et répartition**, nommez vos variantes, définissez leur répartition et choisissez l'**Unité de randomisation**.
-5. Dans **Mesure**, choisissez une **Métrique de succès**.
-6. Sélectionnez **Créer l'expérimentation** pour la valider comme **Prête**, ou **Enregistrer le brouillon** pour terminer plus tard.
+3. Dans **Général**, renseignez le **Nom** et l'**Hypothèse métier**, puis choisissez une **Métrique cible**.
+4. Dans **Variantes et répartition**, nommez vos variantes et définissez leur répartition.
+5. Sélectionnez **Créer l'expérimentation** pour la valider comme **Prête**, ou **Enregistrer le brouillon** pour terminer plus tard.
 
 Dans **Variantes et répartition**, vous pouvez aussi choisir **Depuis une source de données** pour l'**Affectation des variantes**. Consultez [Affecter les variantes depuis une Datasource](/fr/product-guide/analytics/experiments/datasource-assignment).
 
@@ -58,9 +57,9 @@ Sélectionnez **Répartir équitablement** pour répartir le trafic entre les au
 
 Avant le démarrage d'un Groupe témoin global, tout le trafic est dirigé vers le **traitement**. Avant le démarrage d'un Test A/B continu, tout le trafic va vers la **référence**.
 
-Choisissez **Par client** pour garder chaque client dans la même variante. Choisissez **Par affichage** pour attribuer une variante à chaque affichage du Content.
+Choisissez une **Métrique cible** : **Conversions** (achats par client), **Revenu** (revenu par client) ou **Clics**. Un Groupe témoin global ne propose que **Conversions** et **Revenu**.
 
-Choisissez une **Métrique de succès** : **Taux de conversion unique**, **Taux de clic unique**, **Revenu par client** ou **Achats par client**. Avec **Par affichage**, seul le **Taux de clic unique** est disponible.
+Avec **Clics**, une variante est tirée au sort à chaque affichage : un même client peut voir plusieurs variantes. Avec **Conversions** ou **Revenu**, chaque client voit toujours la même variante.
 
 <Tip>
   Vous pouvez rattacher une expérimentation **Prête** à un Workflow avant de la lancer. Si aucun Workflow n'utilise l'expérimentation, elle ne reçoit aucun trafic.
@@ -90,7 +89,7 @@ Lorsqu'un Workflow utilise une expérimentation **Brouillon** ou **Prête**, vou
 
 ### Lancer
 
-Sélectionnez **Lancer** pour démarrer manuellement l'expérimentation. Le lancement verrouille ses variantes, leur répartition, l'unité de randomisation et le mode d'affectation des variantes. La métrique de succès reste modifiable jusqu'à la conclusion de l'expérimentation, mais uniquement entre **Conversions** et **Revenu**.
+Sélectionnez **Lancer** pour démarrer manuellement l'expérimentation. Le lancement verrouille ses variantes, leur répartition et le mode d'affectation des variantes.
 
 Si aucun Workflow n'utilise l'expérimentation, un avertissement apparaît. Elle ne reçoit aucun trafic tant qu'un Workflow ne l'utilise pas.
 

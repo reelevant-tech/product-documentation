@@ -17,10 +17,10 @@ Experiments are activated on request: contact your Reelevant contact.
 
 ![Experiment type picker showing Global holdout and Continuous A/B test objectives](/images/analytics/experiment-type-picker-en.png)
 
-| Type | Objective | Variants | **Randomization unit** | End |
+| Type | Objective | Variants | **Target metric** | End |
 |------|-----------|----------|--------------------|-----|
-| **Global holdout** | **Measure incremental impact** | Exactly two: **reference** and [**treatment**](/glossary) | Always **Per customer** | No automatic end; you can conclude it manually. |
-| **Continuous A/B test** | **Compare variants** | Two to four, including a **reference** | **Per customer** or **Per display** | Conclude it when you choose. |
+| **Global holdout** | **Measure incremental impact** | Exactly two: **reference** and [**treatment**](/glossary) | **Conversions** or **Revenue** | No automatic end; you can conclude it manually. |
+| **Continuous A/B test** | **Compare variants** | Two to four, including a **reference** | **Clicks**, **Conversions** or **Revenue** | Conclude it when you choose. |
 
 A **Global holdout** keeps part of your audience on the non-personalised experience. This helps you measure the value personalisation adds.
 
@@ -45,10 +45,9 @@ Select **Show archived** to include archived experiments. Select **Create experi
 
 1. In the experiments listing, select **Create experiment**.
 2. Under **What is your objective?**, choose **Measure incremental impact** or **Compare variants**.
-3. In **General**, enter a **Name** and **Business hypothesis**.
-4. In **Variants and allocation**, name your variants, set their allocation and choose a **Randomization unit**.
-5. In **Measurement**, choose one **Success metric**.
-6. Select **Create experiment** to validate it as Ready, or **Save draft** to finish later.
+3. In **General**, enter a **Name** and **Business hypothesis**, then choose a **Target metric**.
+4. In **Variants and allocation**, name your variants and set their allocation.
+5. Select **Create experiment** to validate it as Ready, or **Save draft** to finish later.
 
 In **Variants and allocation**, you can also use a CRM Datasource for **Variant assignment**. See [Assign variants from a Datasource](/product-guide/analytics/experiments/datasource-assignment).
 
@@ -58,9 +57,9 @@ Select **Split evenly** to divide traffic evenly between the other variants. The
 
 Before a Global holdout starts, all traffic goes to its **treatment**. Before a Continuous A/B test starts, all traffic goes to its **reference**.
 
-Choose **Per customer** to keep each customer in the same variant. Choose **Per display** to assign a variant each time Content is displayed.
+Choose one **Target metric**: **Conversions** (purchases per customer), **Revenue** (revenue per customer) or **Clicks**. A Global holdout offers **Conversions** and **Revenue** only.
 
-Choose one **Success metric**: **Unique conversion rate**, **Unique click rate**, **Revenue per customer**, or **Purchases per customer**. With **Per display**, only **Unique click rate** is available.
+With **Clicks**, a variant is picked at random on every display, so a customer can see several variants. With **Conversions** or **Revenue**, each customer always sees the same variant.
 
 <Tip>
   You can attach a **Ready** experiment to a Workflow before starting it. An experiment used by no Workflow receives no traffic.
@@ -90,7 +89,7 @@ While a Draft or Ready experiment is used by a Workflow, you cannot add or remov
 
 ### Start
 
-Select **Start** to begin the experiment manually. Starting locks its variants, allocation, Randomization unit, and variant assignment method. The Success metric stays editable until the experiment is concluded, but only between **Conversions** and **Revenue**.
+Select **Start** to begin the experiment manually. Starting locks its variants, allocation, and variant assignment method.
 
 If no Workflow uses the experiment, a warning appears. The experiment receives no traffic until a Workflow uses it.
 

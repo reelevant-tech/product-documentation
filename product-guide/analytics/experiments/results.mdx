@@ -20,8 +20,7 @@ The top of the page recalls how the experiment is set up.
 | **Business hypothesis** | What the experiment is meant to prove. |
 | **Type** and **Status** | The experiment type and where it is in its lifecycle. |
 | **Period** | When the experiment started, and when it ended. |
-| **Randomization unit** | **Per customer** or **Per display**. |
-| **Success metric** | The metric used to judge the variants. |
+| **Target metric** | The metric used to judge the variants. |
 | **Participants** | Customers (or displays) the experiment was shown to, all variants together. |
 | **Traffic allocation** | The share of traffic configured for each variant. |
 
@@ -33,11 +32,11 @@ The headline compares a [treatment](/glossary) (a variant other than the referen
 
 ### Uplift vs reference
 
-**Lift vs** followed by your reference name shows the Uplift (the relative difference on the success metric). For example, +8.7% on **Revenue per customer** means treatment customers spend 8.7% more on average than reference customers.
+**Lift vs** followed by your reference name shows the Uplift (the relative difference on the success metric). For example, +8.7% on **Revenue** means treatment customers spend 8.7% more on average than reference customers.
 
-Next to it, a second figure gives the same difference in the metric's own unit. Rates show it in percentage points (pts), such as **Unique conversion rate difference (pts)**.
+Next to it, a second figure gives the same difference in the metric's own unit. Rates show it in percentage points (pts), such as **Unique click rate difference (pts)**.
 
-With **Revenue per customer**, **Incremental revenue** estimates the revenue the treatment brought in: the difference per customer multiplied by the treatment's participants. Like the Uplift, it is an estimate: only rely on it when the treatment is **Significantly better**.
+With **Revenue**, **Incremental revenue** estimates the revenue the treatment brought in: the difference per customer multiplied by the treatment's participants. Like the Uplift, it is an estimate: only rely on it when the treatment is **Significantly better**.
 
 ### 95% confidence interval
 
@@ -71,7 +70,7 @@ The **Results per variant** table lists every variant, the reference first marke
 | Column | What it shows |
 |--------|---------------|
 | **Participants** | Participants in this variant. |
-| Success metric | The variant's value on the success metric, such as **Revenue per customer**. |
+| Success metric | The variant's value on the success metric, such as **Revenue**. |
 | **Lift vs** reference | The variant's Uplift on the success metric. |
 | **Significance** | The same label as in the headline. |
 | **Unique clicks** | Participants with at least one click. |
@@ -79,7 +78,7 @@ The **Results per variant** table lists every variant, the reference first marke
 | **Purchases** | Purchases made by the participants. |
 | **Revenue** | Revenue of the participants' purchases. |
 
-With **Per display**, the table shows clicks only, since a display cannot be linked to a purchase.
+With **Clicks**, the table shows clicks only, since a display cannot be linked to a purchase.
 
 ### How purchases are counted
 
