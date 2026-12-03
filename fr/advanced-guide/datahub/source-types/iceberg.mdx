@@ -1,0 +1,174 @@
+---
+title: 'Apache Iceberg'
+description: "Importez des tables Apache Iceberg stockées sur Amazon S3, en ne relisant que les partitions réécrites depuis l'import précédent"
+---
+
+## Présentation
+
+La source Iceberg importe une table [Apache Iceberg](https://iceberg.apache.org) stockée sur Amazon S3 ou sur un service de stockage compatible S3. Utilisez-la lorsque votre équipe data partage des tables écrites par Spark, Trino, Flink, Athena, Snowflake ou tout autre outil qui écrit des tables Iceberg.
+
+Une table Iceberg est un ensemble de fichiers de données Parquet, accompagnés de fichiers de métadonnées. Les métadonnées indiquent quels fichiers forment la version courante de la table, et quelles lignes ont été supprimées depuis. Reelevant lit la table à travers ces métadonnées.
+
+<Info>
+  Une source [Amazon S3](/fr/advanced-guide/datahub/source-types/s3) pointée sur le dossier d'une table Iceberg importe les lignes de toutes les anciennes versions encore stockées, et lit les fichiers de suppression comme des lignes. Utilisez plutôt la source Iceberg.
+</Info>
+
+<Info>
+  L'éditeur de Datasource ne propose pas encore la source Iceberg. Demandez à votre Technical Account Manager de la configurer.
+</Info>
+
+## Avant de commencer
+
+| Prérequis | Configuration attendue |
+|-----------|------------------------|
+| **Table** | Une table Apache Iceberg en version de format 1 ou 2, avec des fichiers de données Parquet. |
+| **Stockage** | Amazon S3, ou un service compatible S3 comme MinIO ou OVH Object Storage. |
+| **Accès** | Un rôle IAM que Reelevant peut assumer, ou une clé d'accès, avec les [permissions](#permissions) ci-dessous. |
+
+## Configuration
+
+Les options sont regroupées en trois blocs :
+
+- `storage` : comment Reelevant lit les fichiers de la table ;
+- `catalog` : comment Reelevant trouve la version courante de la table ;
+- `read` : ce que lit chaque import.
+
+### `storage`
+
+| Champ | Obligatoire | Description |
+|-------|-------------|-------------|
+| `type` | Oui | `s3`, la seule valeur aujourd'hui. |
+| `bucket` | Avec `latest_metadata` | Le bucket de la table. Laissez-le vide avec un catalogue `glue`, dont la table indique l'emplacement de ses fichiers. |
+| `path` | Avec `latest_metadata` | Le dossier de la table, celui qui contient `metadata/` et `data/`. Laissez-le vide avec un catalogue `glue`. |
+| `region` | Non | La région AWS du bucket, par ex. `eu-west-3`. Par défaut `us-east-1`. Sans `endpoint`, ce doit être une région AWS. |
+| `endpoint` | Non | L'URL d'un service compatible S3. Laissez-le vide pour AWS. |
+| `accessKey`, `secretKey` | Non | Une clé d'accès qui peut lire la table. Laissez les deux vides avec `assumeRole` pour utiliser les identifiants de Reelevant. |
+| `assumeRole` | Sans clé | Le rôle IAM que Reelevant assume pour lire la table. Il prend les mêmes options et la même politique de confiance que pour la [source Amazon S3](/fr/advanced-guide/datahub/source-types/s3#accès-inter-comptes-avec-assumerole). |
+
+### `catalog`
+
+| `type` | Champs | Version courante de la table |
+|--------|--------|------------------------------|
+| `latest_metadata` *(par défaut)* | Aucun | Le fichier de métadonnées le plus récent du dossier `metadata/` de la table. |
+| `glue` | `database`, `table`, `region` *(optionnel)*, `endpoint` *(optionnel)* | La version vers laquelle pointe une table d'AWS Glue Data Catalog. `region` vaut par défaut la région de `storage`. |
+
+<Tip>
+  Utilisez `glue` lorsque votre compte AWS dispose d'un Glue Data Catalog. Un commit raté peut laisser un fichier de métadonnées jamais validé, que `latest_metadata` lirait. Glue ne pointe que vers des versions validées.
+</Tip>
+
+### `read`
+
+| `type` | Champs | Ce que lit chaque import |
+|--------|--------|--------------------------|
+| `snapshot` *(par défaut)* | Aucun | Toute la version courante de la table. |
+| `changed_partitions` | `field` | Toute la table au premier import. Ensuite, seulement les partitions réécrites depuis la version lue par l'import précédent. |
+
+`field` doit être une colonne sur laquelle la table est partitionnée telle quelle : une colonne texte, nombre, booléen, date ou timestamp. Une partition calculée à partir d'une colonne, comme le jour d'un timestamp ou un bucket de hachage, n'est pas prise en charge.
+
+### Permissions
+
+Le rôle de `assumeRole`, ou l'utilisateur IAM de la clé d'accès, a besoin des permissions suivantes sur votre compte AWS :
+
+| Permission | Ressource | Quand |
+|------------|-----------|-------|
+| `s3:GetObject` | Les objets des dossiers `metadata/` et `data/` de la table. | Toujours. |
+| `s3:ListBucket` | Le bucket de la table. | Avec `latest_metadata` : Reelevant liste `metadata/` pour trouver le fichier le plus récent. |
+| `glue:GetTable` | Le catalogue, la base et la table : `arn:aws:glue:<region>:<account>:catalog`, `arn:aws:glue:<region>:<account>:database/<database>` et `arn:aws:glue:<region>:<account>:table/<database>/<table>`. | Avec `glue`. |
+| `kms:Decrypt` | La clé du bucket. | Lorsque le bucket utilise le chiffrement SSE-KMS. |
+
+<Info>
+  Lorsque AWS Lake Formation gouverne votre Glue Data Catalog, accordez aussi au rôle la permission `DESCRIBE` sur la table.
+</Info>
+
+## Choisir un mode de lecture et une stratégie de mise à jour
+
+La source Iceberg ne fait que lire des lignes. La stratégie de mise à jour de la Datasource décide de ce qu'il en advient, et toutes les combinaisons ne sont pas autorisées :
+
+| `read` | **Override Previous Data** | **Keep Previous Data** | **Upsert** | **Upsert** avec [remplacement par champ](/fr/advanced-guide/datahub/expire-upsert-rows#remplacement-par-champ) |
+|--------|----------------------------|------------------------|------------|-------------------------------------------------|
+| `snapshot` | Remplace toute la Datasource à chaque import. | Ajoute à nouveau toute la table à chaque import, ce qui crée des doublons. | Met à jour et ajoute des lignes. Les lignes supprimées de la table restent. | Met à jour et ajoute des lignes, et supprime, pour chaque valeur, celles que l'import n'envoie plus. |
+| `changed_partitions` | Refusé : supprimerait les partitions non lues. | Refusé : ajouterait à nouveau les partitions réécrites. | Met à jour et ajoute des lignes. Les lignes supprimées de la table restent. | Recommandé, avec `overwriteBy` égal à `field`. Tout autre champ est refusé. |
+
+`changed_partitions` avec **Upsert** et le remplacement par champ sur la colonne de partition convient aux tables réécrites partition par partition, comme des commandes recalculées sur les derniers jours. Chaque import remplace les lignes de chaque partition réécrite, et supprime les lignes que ces partitions ont perdues, même quand une partition les a toutes perdues. La [limite de sécurité](/fr/advanced-guide/datahub/expire-upsert-rows#limite-de-sécurité) s'applique à ces suppressions. Lorsqu'elle garde les lignes, Reelevant garde la version lue précédemment, et l'import suivant relit donc ces partitions.
+
+### Exemple
+
+Une équipe data partage une table de commandes, `sales.orders`, enregistrée dans son Glue Data Catalog et partitionnée par `order_date`. Chaque nuit à 02:00, elle recalcule les commandes des 8 derniers jours.
+
+La Datasource utilise `order_id` comme clé primaire, la stratégie de mise à jour **Upsert** avec `overwriteBy: order_date`, et importe chaque jour à 06:00. Sa source est configurée ainsi :
+
+| Bloc | Valeur |
+|------|--------|
+| `storage` | `type: s3`, `region: eu-west-3`, `assumeRole.roleArn: arn:aws:iam::123456789012:role/reelevant-iceberg` |
+| `catalog` | `type: glue`, `database: sales`, `table: orders` |
+| `read` | `type: changed_partitions`, `field: order_date` |
+
+Le premier import lit toute la table : 2,4 millions de commandes sur 400 jours. Les tableaux ci-dessous en montrent 3.
+
+Avant l'import du 24 novembre :
+
+| order_id | order_date | status |
+|----------|------------|--------|
+| O-501 | 2026-11-14 | delivered |
+| O-502 | 2026-11-20 | paid |
+| O-503 | 2026-11-20 | paid |
+
+Pendant la nuit, l'équipe data a recalculé du 16 au 23 novembre. `O-502` a été livrée, et `O-503` a été annulée puis retirée de la table. L'import ne lit que ces 8 partitions, environ 48 000 lignes.
+
+Après l'import :
+
+| order_id | order_date | status |
+|----------|------------|--------|
+| O-501 | 2026-11-14 | delivered |
+| O-502 | 2026-11-20 | delivered |
+
+`O-502` est mise à jour. `O-503` est supprimée, car l'import a envoyé des commandes du 20 novembre sans elle. `O-501` n'est pas relue, car le 14 novembre n'a pas été réécrit.
+
+## Types de données pris en charge
+
+Les types de données Iceberg sont convertis ainsi :
+
+| Type Iceberg | Importé comme |
+|--------------|---------------|
+| `boolean`, `int`, `float`, `double`, `string` | Tel quel. |
+| `long` | Un nombre. Les valeurs au-delà de 2^53 gardent leur valeur exacte. |
+| `decimal` | Un nombre, ou un texte lorsqu'un nombre l'arrondirait, par ex. un identifiant de 38 chiffres. |
+| `date`, `timestamp`, `timestamptz` | Une date, à la milliseconde. Dans un `struct`, une `list` ou une `map`, un texte ISO 8601. |
+| `time` | Le nombre de millisecondes depuis minuit. |
+| `uuid` | Un texte avec tirets. |
+| `binary`, `fixed` | Un texte hexadécimal. |
+| `struct`, `map` | Un objet. |
+| `list` | Un tableau. |
+
+Les champs gardent l'ordre des colonnes de la table. Toutes les colonnes sont lues, puis seuls les champs sélectionnés sont gardés lors du [mapping](/fr/advanced-guide/datahub/field-mapping).
+
+## Fonctionnement
+
+1. Reelevant obtient des identifiants : votre clé d'accès, ou des identifiants temporaires pour le rôle de `assumeRole`. Ils sont renouvelés automatiquement pendant les longs imports.
+2. Il trouve la version courante de la table, depuis la table Glue ou depuis le fichier de métadonnées le plus récent.
+3. Avec `changed_partitions`, il compare cette version à celle lue par l'import précédent, et liste les partitions réécrites depuis. Les compactions, qui réécrivent des fichiers sans changer de lignes, sont ignorées.
+4. Il lit les fichiers de données de la table, ou des partitions réécrites, sans les lignes supprimées.
+5. Les champs sont rendus disponibles pour le [mapping](/fr/advanced-guide/datahub/field-mapping), puis la stratégie de mise à jour de la Datasource s'applique.
+6. Une fois l'import réussi, Reelevant enregistre la version lue. L'import suivant part de cette version.
+
+<Info>
+  Toute la table est relue au premier import, lorsqu'une nouvelle version de la Datasource est validée, et lorsque la version lue en dernier n'est plus dans l'historique de la table. L'historique se perd quand les anciennes versions expirent, après un rollback, ou quand la table est recréée.
+</Info>
+
+<Info>
+  Lorsque la table n'a pas de nouvelle version depuis l'import précédent, l'import ne lit aucune ligne et ne lève aucun avertissement : une table inchangée est un cas attendu.
+</Info>
+
+<Info>
+  Contrairement aux autres sources, la source Iceberg indique au remplacement par champ les partitions qu'elle a lues, avec ou sans lignes. Une partition dont toutes les lignes ont été supprimées est donc vidée elle aussi. Après une lecture complète, les partitions que la table n'a plus le sont aussi. Voir [Faire expirer les lignes Upsert](/fr/advanced-guide/datahub/expire-upsert-rows#remplacement-par-champ).
+</Info>
+
+<Warning>
+  Certains outils remplacent une partition en deux commits : une suppression, puis un ajout. Un import qui tombe entre les deux lit la partition vide ou partielle. La limite de sécurité garde en général les lignes manquantes, et l'import suivant relit la partition une fois l'ajout validé. Pour éviter cet écart, planifiez les imports après la fenêtre de recalcul, ou demandez à l'équipe data de remplacer les partitions en un seul commit, par exemple avec `INSERT OVERWRITE`.
+</Warning>
+
+## Limites
+
+- Seuls les fichiers de données Parquet sont lus. Les tables avec des fichiers de données ORC ou Avro ne sont pas prises en charge.
+- Seuls Amazon S3 et les stockages compatibles S3 sont pris en charge. Les tables sur Google Cloud Storage ou Azure ne le sont pas.
+- Les catalogues pris en charge sont AWS Glue et le fichier de métadonnées le plus récent. Les autres catalogues Iceberg, comme Polaris ou Unity Catalog, ne sont pas encore pris en charge.

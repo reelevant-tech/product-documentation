@@ -33,6 +33,9 @@ Lors de la [création d'une Datasource](/fr/product-guide/datahub/creating-a-dat
   <Card title="Amazon S3" icon="bucket" href="/fr/advanced-guide/datahub/source-types/s3">
     Récupérez des fichiers depuis S3 ou un stockage compatible S3 (MinIO, DigitalOcean Spaces, etc.). Supporte les chemins avec wildcards et tous les formats de fichiers courants.
   </Card>
+  <Card title="Apache Iceberg" icon="table" href="/fr/advanced-guide/datahub/source-types/iceberg">
+    Importez des tables Apache Iceberg stockées sur S3, via un AWS Glue Data Catalog ou les métadonnées de la table. Ne relit que les partitions réécrites depuis l'import précédent.
+  </Card>
   <Card title="Kafka" icon="bolt" href="/fr/advanced-guide/datahub/source-types/kafka">
     Streamez des données depuis des topics Apache Kafka. Supporte l'authentification SASL, le Schema Registry (Avro) et la consommation par lots ou continue.
   </Card>
@@ -79,14 +82,14 @@ Utilisez **Delete the source** pour supprimer des configurations de source indiv
 
 ## Tableau comparatif
 
-| Fonctionnalité | URL | File | FTP/SFTP | BigQuery | Snowflake | GCS | S3 | Kafka | Datasource Ref |
-||-----|------|----------|----------|-----------|-----|-----|-------|----------------|
-| Détection auto du format | Oui | Oui | Oui | — | — | Oui | Oui | — | — |
-| Chemins wildcards | — | — | Oui | — | — | Oui | Oui | — | — |
-| Requêtes SQL personnalisées | — | — | — | Oui | Oui | — | — | — | — |
-| Synchronisation incrémentale | — | — | — | Oui | Oui | — | — | Oui | — |
-| Pagination | Oui | — | — | — | — | — | — | — | — |
-| Support OAuth | Oui | — | — | Oui | — | — | — | — | — |
-| Authentification par paire de clés | — | — | Oui | — | Oui | — | — | — | — |
-| Sources multiples | Oui | — | Oui | — | — | Oui | Oui | — | — |
-| [Déchiffrement PGP](/fr/advanced-guide/datahub/pgp-decryption) | Oui | — | Oui | — | — | Oui | Oui | — | — |
+| Fonctionnalité | URL | File | FTP/SFTP | BigQuery | Snowflake | GCS | S3 | Iceberg | Kafka | Datasource Ref |
+|----------------|-----|------|----------|----------|-----------|-----|-----|---------|-------|----------------|
+| Détection auto du format | Oui | Oui | Oui | — | — | Oui | Oui | — | — | — |
+| Chemins wildcards | — | — | Oui | — | — | Oui | Oui | — | — | — |
+| Requêtes SQL personnalisées | — | — | — | Oui | Oui | — | — | — | — | — |
+| Synchronisation incrémentale | — | — | — | Oui | Oui | — | — | Oui | Oui | — |
+| Pagination | Oui | — | — | — | — | — | — | — | — | — |
+| Support OAuth | Oui | — | — | Oui | — | — | — | — | — | — |
+| Authentification par paire de clés | — | — | Oui | — | Oui | — | — | — | — | — |
+| Sources multiples | Oui | — | Oui | — | — | Oui | Oui | — | — | — |
+| [Déchiffrement PGP](/fr/advanced-guide/datahub/pgp-decryption) | Oui | — | Oui | — | — | Oui | Oui | — | — | — |

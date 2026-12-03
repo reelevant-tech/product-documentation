@@ -1,0 +1,175 @@
+---
+title: 'Apache Iceberg'
+description: 'Import Apache Iceberg tables stored on Amazon S3, re-reading only the partitions rewritten since the previous import'
+---
+
+## Overview
+
+The Iceberg source imports an [Apache Iceberg](https://iceberg.apache.org) table stored on Amazon S3 or an S3-compatible storage service. Use it when your data team shares tables written by Spark, Trino, Flink, Athena, Snowflake or any other tool that writes Iceberg tables.
+
+An Iceberg table is a set of Parquet data files, plus metadata files. The metadata says which data files form the current version of the table, and which rows were deleted since. Reelevant reads the table through this metadata.
+
+<Info>
+  An [Amazon S3](/advanced-guide/datahub/source-types/s3) source pointed at the folder of an Iceberg table imports the rows of every older version still stored there, and reads the delete files as rows. Use the Iceberg source instead.
+</Info>
+
+<Info>
+  The Datasource editor does not show the Iceberg source yet. Ask your Technical Account Manager to configure it.
+</Info>
+
+## Before you begin
+
+| Requirement | Expected configuration |
+|-------------|------------------------|
+| **Table** | An Apache Iceberg table in format version 1 or 2, with Parquet data files. |
+| **Storage** | Amazon S3, or an S3-compatible service such as MinIO or OVH Object Storage. |
+| **Access** | An IAM role that Reelevant can assume, or an access key, with the [permissions](#permissions) below. |
+| **Datasource** | An imported Datasource. The Iceberg source is not available for real-time proxy Datasources. |
+
+## Configuration
+
+The options are grouped in three blocks:
+
+- `storage`: how Reelevant reads the files of the table;
+- `catalog`: how Reelevant finds the current version of the table;
+- `read`: what each import reads.
+
+### `storage`
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `type` | Yes | `s3`, the only value today. |
+| `bucket` | With `latest_metadata` | The bucket of the table. Leave it out with a `glue` catalog, whose table gives the location of its files. |
+| `path` | With `latest_metadata` | The folder of the table, the one that holds `metadata/` and `data/`. Leave it out with a `glue` catalog. |
+| `region` | No | The AWS region of the bucket, e.g. `eu-west-3`. Defaults to `us-east-1`. Without an `endpoint`, it must be an AWS region. |
+| `endpoint` | No | The URL of an S3-compatible service. Leave it empty for AWS. |
+| `accessKey`, `secretKey` | No | An access key that can read the table. Leave both empty with `assumeRole` to use Reelevant's credentials. |
+| `assumeRole` | Without a key | The IAM role Reelevant assumes to read the table. It takes the same options and the same trust policy as for the [Amazon S3 source](/advanced-guide/datahub/source-types/s3#cross-account-access-with-assumerole). |
+
+### `catalog`
+
+| `type` | Fields | Current version of the table |
+|--------|--------|------------------------------|
+| `latest_metadata` *(default)* | None | The newest metadata file in the `metadata/` folder of the table. |
+| `glue` | `database`, `table`, `region` *(optional)*, `endpoint` *(optional)* | The version an AWS Glue Data Catalog table points to. `region` defaults to the region of `storage`. `endpoint` only accepts an AWS Glue endpoint, such as a FIPS one. |
+
+<Tip>
+  Use `glue` when your AWS account has a Glue Data Catalog. A writer whose commit failed can leave a metadata file that was never committed, and `latest_metadata` would read it. Glue only points to committed versions.
+</Tip>
+
+### `read`
+
+| `type` | Fields | What each import reads |
+|--------|--------|------------------------|
+| `snapshot` *(default)* | None | The whole current version of the table. |
+| `changed_partitions` | `field` | The whole table on the first import. Then, only the partitions rewritten since the version the previous import read. |
+
+`field` must be a column the table is partitioned on as is: a text, number, boolean, date or timestamp column. A partition computed from a column, such as the day of a timestamp or a hash bucket, is not supported.
+
+### Permissions
+
+The role in `assumeRole`, or the IAM user of the access key, needs the following permissions on your AWS account:
+
+| Permission | Resource | When |
+|------------|----------|------|
+| `s3:GetObject` | The objects under the `metadata/` and `data/` folders of the table. | Always. |
+| `s3:ListBucket` | The bucket of the table. | With `latest_metadata`: Reelevant lists `metadata/` to find the newest file. |
+| `glue:GetTable` | The catalog, the database and the table: `arn:aws:glue:<region>:<account>:catalog`, `arn:aws:glue:<region>:<account>:database/<database>` and `arn:aws:glue:<region>:<account>:table/<database>/<table>`. | With `glue`. |
+| `kms:Decrypt` | The key of the bucket. | When the bucket uses SSE-KMS encryption. |
+
+<Info>
+  When AWS Lake Formation governs your Glue Data Catalog, also grant the role the `DESCRIBE` permission on the table.
+</Info>
+
+## Choose a read mode and an update strategy
+
+The Iceberg source only reads rows. The update strategy of the Datasource decides what happens to them, and not every pairing is allowed:
+
+| `read` | **Override Previous Data** | **Keep Previous Data** | **Upsert** | **Upsert** with [replace by field](/advanced-guide/datahub/expire-upsert-rows#replace-by-field) |
+|--------|----------------------------|------------------------|------------|----------------------------------------------|
+| `snapshot` | Replaces the whole Datasource at each import. | Adds the whole table again at each import, creating duplicates. | Updates and adds rows. Rows deleted from the table stay. | Updates and adds rows, and deletes those the import no longer sends for each value. |
+| `changed_partitions` | Rejected: it would delete the partitions that were not read. | Rejected: it would add the rewritten partitions again. | Updates and adds rows. Rows deleted from the table stay. | Recommended, with `overwriteBy` on the Datasource field that copies the `field` column unchanged. Any other field is rejected, and so is a Datasource with other sources. |
+
+`changed_partitions` with **Upsert** and replace by field on the partition column suits tables rewritten partition by partition, such as orders recomputed over the last days. Each import replaces the rows of every rewritten partition, and deletes the rows these partitions lost, even when a partition lost all of them. The [safety limit](/advanced-guide/datahub/expire-upsert-rows#safety-limit) applies to these deletions. When it keeps the rows, Reelevant keeps the version it read before, so the next import reads these partitions again.
+
+### Worked example
+
+A data team shares an order table, `sales.orders`, registered in their Glue Data Catalog and partitioned by `order_date`. Every night at 02:00, they recompute the orders of the last 8 days.
+
+The Datasource uses `order_id` as its primary key, the **Upsert** update strategy with `overwriteBy: order_date`, and imports every day at 06:00. Its source is configured as follows:
+
+| Block | Value |
+|-------|-------|
+| `storage` | `type: s3`, `region: eu-west-3`, `assumeRole.roleArn: arn:aws:iam::123456789012:role/reelevant-iceberg` |
+| `catalog` | `type: glue`, `database: sales`, `table: orders` |
+| `read` | `type: changed_partitions`, `field: order_date` |
+
+The first import reads the whole table: 2.4 million orders over 400 days. The tables below show 3 of them.
+
+Before the import of 24 November:
+
+| order_id | order_date | status |
+|----------|------------|--------|
+| O-501 | 2026-11-14 | delivered |
+| O-502 | 2026-11-20 | paid |
+| O-503 | 2026-11-20 | paid |
+
+During the night, the data team recomputed 16 to 23 November. `O-502` was delivered, and `O-503` was cancelled and removed from the table. The import reads only these 8 partitions, about 48,000 rows.
+
+After the import:
+
+| order_id | order_date | status |
+|----------|------------|--------|
+| O-501 | 2026-11-14 | delivered |
+| O-502 | 2026-11-20 | delivered |
+
+`O-502` is updated. `O-503` is deleted, because the import sent orders of 20 November without it. `O-501` is not read again, because 14 November was not rewritten.
+
+## Supported Data Types
+
+Iceberg data types are converted as follows:
+
+| Iceberg type | Imported as |
+|--------------|-------------|
+| `boolean`, `int`, `float`, `double`, `string` | As is. |
+| `long` | A number. Values beyond 2^53 keep their exact value. |
+| `decimal` | A number, or a text when a number would round it, e.g. a 38-digit identifier. |
+| `date`, `timestamp`, `timestamptz` | A date, to the millisecond. Inside a `struct`, `list` or `map`, an ISO 8601 text. |
+| `time` | The number of milliseconds since midnight. |
+| `uuid` | A text with dashes. |
+| `binary`, `fixed` | A hexadecimal text. |
+| `struct`, `map` | An object. |
+| `list` | An array. |
+
+Fields keep the column order of the table. Every column is read, then only the selected fields are kept during [mapping](/advanced-guide/datahub/field-mapping).
+
+## How It Works
+
+1. Reelevant obtains credentials: your access key, or temporary credentials for the role in `assumeRole`. They are renewed automatically during long imports.
+2. It finds the current version of the table, from the Glue table or from the newest metadata file.
+3. With `changed_partitions`, it compares this version with the one the previous import read, and lists the partitions rewritten since. Compactions, which rewrite files without changing rows, are ignored.
+4. It reads the data files of the table, or of the rewritten partitions, without the deleted rows.
+5. Fields are made available for [mapping](/advanced-guide/datahub/field-mapping), then the update strategy of the Datasource applies.
+6. Once the import succeeds, Reelevant records the version it read. The next import starts from that version.
+
+<Info>
+  The whole table is read again on the first import, when a new version of the Datasource is validated, and when the version read last is no longer in the history of the table. The history is lost when old versions expire, after a rollback, or when the table is recreated.
+</Info>
+
+<Info>
+  When the table has no new version since the previous import, the import reads no rows and raises no warning: an unchanged table is expected.
+</Info>
+
+<Info>
+  Unlike the other sources, the Iceberg source tells replace by field which partitions it read, rows or not. A partition whose rows were all deleted is therefore cleared too. After a full read, so are the partitions the table no longer has. See [Expiring Upsert Rows](/advanced-guide/datahub/expire-upsert-rows#replace-by-field).
+</Info>
+
+<Warning>
+  Some writers replace a partition in two commits: a delete, then an append. An import that runs between them reads the partition empty or partial. The safety limit usually keeps the missing rows, and the next import reads the partition again once the append is committed. To avoid the gap, schedule imports after the writer's refresh window, or ask the data team to replace partitions in a single commit, for example with `INSERT OVERWRITE`.
+</Warning>
+
+## Limitations
+
+- Only Parquet data files are read. Tables with ORC or Avro data files are not supported.
+- Only Amazon S3 and S3-compatible storage are supported. Tables on Google Cloud Storage or Azure are not.
+- The catalogs supported are AWS Glue and the newest metadata file. Other Iceberg catalogs, such as Polaris or Unity Catalog, are not supported yet.
