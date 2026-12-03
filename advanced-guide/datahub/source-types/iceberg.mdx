@@ -24,6 +24,7 @@ An Iceberg table is a set of Parquet data files, plus metadata files. The metada
 | **Table** | An Apache Iceberg table in format version 1 or 2, with Parquet data files. |
 | **Storage** | Amazon S3, or an S3-compatible service such as MinIO or OVH Object Storage. |
 | **Access** | An IAM role that Reelevant can assume, or an access key, with the [permissions](#permissions) below. |
+| **Datasource** | An imported Datasource. The Iceberg source is not available for real-time proxy Datasources. |
 
 ## Configuration
 
@@ -50,7 +51,7 @@ The options are grouped in three blocks:
 | `type` | Fields | Current version of the table |
 |--------|--------|------------------------------|
 | `latest_metadata` *(default)* | None | The newest metadata file in the `metadata/` folder of the table. |
-| `glue` | `database`, `table`, `region` *(optional)*, `endpoint` *(optional)* | The version an AWS Glue Data Catalog table points to. `region` defaults to the region of `storage`. |
+| `glue` | `database`, `table`, `region` *(optional)*, `endpoint` *(optional)* | The version an AWS Glue Data Catalog table points to. `region` defaults to the region of `storage`. `endpoint` only accepts an AWS Glue endpoint, such as a FIPS one. |
 
 <Tip>
   Use `glue` when your AWS account has a Glue Data Catalog. A writer whose commit failed can leave a metadata file that was never committed, and `latest_metadata` would read it. Glue only points to committed versions.
@@ -87,7 +88,7 @@ The Iceberg source only reads rows. The update strategy of the Datasource decide
 | `read` | **Override Previous Data** | **Keep Previous Data** | **Upsert** | **Upsert** with [replace by field](/advanced-guide/datahub/expire-upsert-rows#replace-by-field) |
 |--------|----------------------------|------------------------|------------|----------------------------------------------|
 | `snapshot` | Replaces the whole Datasource at each import. | Adds the whole table again at each import, creating duplicates. | Updates and adds rows. Rows deleted from the table stay. | Updates and adds rows, and deletes those the import no longer sends for each value. |
-| `changed_partitions` | Rejected: it would delete the partitions that were not read. | Rejected: it would add the rewritten partitions again. | Updates and adds rows. Rows deleted from the table stay. | Recommended, with `overwriteBy` set to `field`. Any other field is rejected, and so is a Datasource with other sources. |
+| `changed_partitions` | Rejected: it would delete the partitions that were not read. | Rejected: it would add the rewritten partitions again. | Updates and adds rows. Rows deleted from the table stay. | Recommended, with `overwriteBy` on the Datasource field that copies the `field` column unchanged. Any other field is rejected, and so is a Datasource with other sources. |
 
 `changed_partitions` with **Upsert** and replace by field on the partition column suits tables rewritten partition by partition, such as orders recomputed over the last days. Each import replaces the rows of every rewritten partition, and deletes the rows these partitions lost, even when a partition lost all of them. The [safety limit](/advanced-guide/datahub/expire-upsert-rows#safety-limit) applies to these deletions. When it keeps the rows, Reelevant keeps the version it read before, so the next import reads these partitions again.
 
