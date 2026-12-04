@@ -63,8 +63,11 @@ The options are grouped in three blocks:
 |--------|--------|------------------------|
 | `snapshot` *(default)* | None | The whole current version of the table. |
 | `changed_partitions` | `field` | The whole table on the first import. Then, only the partitions rewritten since the version the previous import read. |
+| `latest_partition` | `field` | At each import, only the partition with the greatest value of `field`. For tables that add a full copy of their rows in a new partition each time, such as a daily export. |
 
 `field` must be a column the table is partitioned on as is: a text, number, boolean, date or timestamp column. A partition computed from a column, such as the day of a timestamp or a hash bucket, is not supported.
+
+`latest_partition` compares the values in the type of the column: dates and numbers by value, text in alphabetical order. A date stored as text therefore needs a format that sorts, such as `2026-12-04`.
 
 ### Permissions
 
@@ -89,8 +92,11 @@ The Iceberg source only reads rows. The update strategy of the Datasource decide
 |--------|----------------------------|------------------------|------------|----------------------------------------------|
 | `snapshot` | Replaces the whole Datasource at each import. | Adds the whole table again at each import, creating duplicates. | Updates and adds rows. Rows deleted from the table stay. | Updates and adds rows, and deletes those the import no longer sends for each value. |
 | `changed_partitions` | Rejected: it would delete the partitions that were not read. | Rejected: it would add the rewritten partitions again. | Updates and adds rows. Rows deleted from the table stay. | Recommended, with `overwriteBy` on the Datasource field that copies the `field` column unchanged. Any other field is rejected, and so is a Datasource with other sources. |
+| `latest_partition` | Recommended: replaces the whole Datasource with the latest copy at each import. | Rejected: it would add a full copy at each import. | Updates and adds rows. Rows missing from the latest copy stay. | Updates and adds rows, and deletes those the latest copy no longer holds. |
 
 `changed_partitions` with **Upsert** and replace by field on the partition column suits tables rewritten partition by partition, such as orders recomputed over the last days. Each import replaces the rows of every rewritten partition, and deletes the rows these partitions lost, even when a partition lost all of them. The [safety limit](/advanced-guide/datahub/expire-upsert-rows#safety-limit) applies to these deletions. When it keeps the rows, Reelevant keeps the version it read before, so the next import reads these partitions again.
+
+`latest_partition` with **Override Previous Data** suits tables that keep a dated copy of all their rows, such as a customer base exported every day. Each import reads the newest copy alone, however many older copies the table keeps, and replaces the Datasource with it.
 
 ### Worked example
 
@@ -147,17 +153,17 @@ Fields keep the column order of the table. Every column is read, then only the s
 
 1. Reelevant obtains credentials: your access key, or temporary credentials for the role in `assumeRole`. They are renewed automatically during long imports.
 2. It finds the current version of the table, from the Glue table or from the newest metadata file.
-3. With `changed_partitions`, it compares this version with the one the previous import read, and lists the partitions rewritten since. Compactions, which rewrite files without changing rows, are ignored.
-4. It reads the data files of the table, or of the rewritten partitions, without the deleted rows.
+3. With `changed_partitions`, it compares this version with the one the previous import read, and lists the partitions rewritten since. Compactions, which rewrite files without changing rows, are ignored. With `latest_partition`, it lists the partitions of this version and keeps the one with the greatest value.
+4. It reads the data files of the table, of the rewritten partitions, or of the latest partition, without the deleted rows.
 5. Fields are made available for [mapping](/advanced-guide/datahub/field-mapping), then the update strategy of the Datasource applies.
 6. Once the import succeeds, Reelevant records the version it read. The next import starts from that version.
 
 <Info>
-  The whole table is read again on the first import, when a new version of the Datasource is validated, and when the version read last is no longer in the history of the table. The history is lost when old versions expire, after a rollback, or when the table is recreated.
+  The whole table is read again on the first import, when a new version of the Datasource is validated, and when the version read last is no longer in the history of the table. The history is lost when old versions expire, after a rollback, or when the table is recreated. With `latest_partition`, every import reads only the latest partition, in these cases too.
 </Info>
 
 <Info>
-  When the table has no new version since the previous import, the import reads no rows and raises no warning: an unchanged table is expected.
+  When the table has no new version since the previous import, the import reads no rows and raises no warning: an unchanged table is expected. With `latest_partition`, the import reads the latest partition again.
 </Info>
 
 <Info>
