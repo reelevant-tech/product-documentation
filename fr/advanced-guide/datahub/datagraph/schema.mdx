@@ -15,7 +15,7 @@ Le schéma réellement utilisé par une Team, son **schéma effectif**, est sa p
 
 - Les Datasources à modéliser doivent déjà exister dans le [DataHub](/fr/product-guide/datahub/overview), et être accessibles depuis les Teams qui reçoivent la table.
 - Les noms et types de colonnes proviennent du field mapping de la Datasource : vérifiez d'abord le [field mapping](/fr/advanced-guide/datahub/field-mapping).
-- Vérifiez votre [hiérarchie de Teams](/fr/product-guide/account/teams#team-hierarchy) : elle détermine quelles Teams héritent de chaque table.
+- Vérifiez votre [hiérarchie de Teams](/fr/product-guide/account/teams#hiérarchie-des-teams) : elle détermine quelles Teams héritent de chaque table.
 - La publication nécessite la permission de mise à jour sur **Datagraph Schema**.
 
 ## Héritage des schémas entre Teams
@@ -28,7 +28,7 @@ Une Team hérite des couches de tous ses ancêtres : ses Teams parentes, leurs p
 | Étendre une table héritée avec de nouvelles colonnes. | Retirer une colonne héritée. |
 | Ajouter des relations à une table héritée. | Changer le type d'une colonne héritée. |
 
-L'héritage s'arrête à une Team dont l'option [**Exclude from ancestor inheritance**](/fr/product-guide/account/teams#exclude-from-ancestor-inheritance) est activée. Cette Team n'utilise que sa propre couche, et ses enfants héritent d'elle normalement.
+L'héritage s'arrête à une Team dont l'option [**Exclude from ancestor inheritance**](/fr/product-guide/account/teams#exclure-de-l’héritage-ascendant) est activée. Cette Team n'utilise que sa propre couche, et ses enfants héritent d'elle normalement.
 
 ### Exemple détaillé
 

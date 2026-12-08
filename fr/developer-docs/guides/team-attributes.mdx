@@ -117,7 +117,7 @@ Un Team hérite des attributs de ses Teams parents. Les attributs effectifs d'un
 - Les clés du Team passent en premier, puis celles de ses parents, puis de ses grands-parents, en suivant `parentIds`.
 - Le Team le plus proche l'emporte pour chaque clé. La liste d'une clé est remplacée, jamais fusionnée avec celle d'un ancêtre.
 - Quand deux parents à la même distance définissent la même clé, le premier dans l'ordre de `parentIds` l'emporte.
-- La remontée s'arrête à un Team avec `excludeFromAncestorInheritance: true` : ses propres attributs s'appliquent, pas ceux de ses ancêtres. C'est la même règle que pour la [portée des Teams](/fr/product-guide/account/teams#exclude-from-ancestor-inheritance).
+- La remontée s'arrête à un Team avec `excludeFromAncestorInheritance: true` : ses propres attributs s'appliquent, pas ceux de ses ancêtres. C'est la même règle que pour la [portée des Teams](/fr/product-guide/account/teams#exclure-de-l’héritage-ascendant).
 
 ```mermaid
 flowchart TD
