@@ -95,7 +95,7 @@ For each answer, choose one of the following settings:
 |------|--------------|---------|
 | `reference_id` | **Product reference** | A product reference for attribution, exclusions and deduplication. |
 | `reference_ids` | **Product references** | A list of product references. |
-| `product_id` | **Product ID** | A product identifier for attribution. |
+| `product_id` | **Product ID** | A product identifier for attribution and exclusions. |
 | `price` | **Purchase price** | The purchase amount. |
 | `locale` | **Locale** | The user's language or locale. |
 | `transaction_id` | **Transaction ID** | The purchase transaction identifier. |
@@ -107,7 +107,7 @@ For each answer, choose one of the following settings:
 
 ### How Roles Are Used
 
-- **Workflow behaviour:** `reference_id` enables excluding references already displayed in earlier product slots. An `excluded_reference_ids` option lets the query receive references to exclude for deduplication.
+- **Workflow behaviour:** `product_id` and `reference_id` let a later Datagraph Object Node exclude the products and references already returned by earlier slots whose Object is in the same Object Family. The Object receives them through its `excluded_product_ids` and `excluded_reference_ids` parameters — see [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions).
 - **Analytics attribution:** roles identify references and products for impression attribution.
 - **Object Family validation:** an [Object Family](/advanced-guide/datahub/datagraph/entity-groups) field requiring a role must be matched by an Object answer with the same role.
 

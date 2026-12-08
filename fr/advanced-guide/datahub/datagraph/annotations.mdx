@@ -95,7 +95,7 @@ Pour chaque réponse, choisissez l'un des réglages suivants :
 |------|-----------------------|---------------|
 | `reference_id` | **Référence produit** | Une référence produit pour l'attribution, les exclusions et la déduplication. |
 | `reference_ids` | **Références produits** | Une liste de références produits. |
-| `product_id` | **Identifiant produit** | Un identifiant produit pour l'attribution. |
+| `product_id` | **Identifiant produit** | Un identifiant produit pour l'attribution et les exclusions. |
 | `price` | **Montant de l'achat** | Le montant de l'achat. |
 | `locale` | **Langue et région** | La langue ou la région de l'utilisateur. |
 | `transaction_id` | **Identifiant de transaction** | L'identifiant de la transaction d'achat. |
@@ -107,7 +107,7 @@ Pour chaque réponse, choisissez l'un des réglages suivants :
 
 ### Utilisation des rôles
 
-- **Comportement du Workflow :** `reference_id` permet d'exclure les références déjà affichées dans les emplacements précédents. Une option `excluded_reference_ids` permet à la requête de recevoir les références à exclure pour la déduplication.
+- **Comportement du Workflow :** `product_id` et `reference_id` permettent à un Node Objet Datagraph suivant d'exclure les produits et références déjà renvoyés par les emplacements précédents dont l'Objet appartient à la même famille d'objets. L'Objet les reçoit par ses paramètres `excluded_product_ids` et `excluded_reference_ids` — voir [Exclusions](/fr/advanced-guide/workflows/data-nodes/datagraph#exclusions).
 - **Attribution Analytics :** les rôles identifient les références et les produits pour l'attribution des impressions.
 - **Validation des Object Families :** un champ d'une [Object Family](/fr/advanced-guide/datahub/datagraph/entity-groups) exigeant un rôle doit correspondre à une réponse portant ce même rôle.
 

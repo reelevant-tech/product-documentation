@@ -128,6 +128,74 @@ flowchart TD
   F -->|"No"| H["Keep the existing value"]
 ```
 
+## Exclusions
+
+When several Datagraph Object Nodes fill successive product slots, such as the blocks of a newsletter, a later slot can exclude the products and references already returned by earlier slots. No product then appears twice in the same Content.
+
+### Before you begin
+
+The Node passes exclusions to its Object through two parameters. Declare them in the Object and use them in its SQL filter, otherwise the Node has nothing to pass the exclusions to and ignores them:
+
+| Object parameter | Receives |
+|------------------|----------|
+| `excluded_product_ids` (`string[]`) | The `product_id` values of the excluded slots, then the static product IDs |
+| `excluded_reference_ids` (`string[]`) | The `reference_id` values of the excluded slots, then the static reference IDs |
+
+See [Parameters](/advanced-guide/datahub/datagraph/entities#parameters) for the guard that keeps a `NOT IN` filter valid when nothing is excluded. Exclusions are appended to any value you bind to these parameters in **Object parameters**; they never replace it.
+
+### Which slots can be excluded
+
+An earlier Node is an exclusion source, or slot, only when all three conditions hold:
+
+| Condition | Detail |
+|-----------|--------|
+| Earlier on the same Branch | The Node runs before this Node on the Branch, as an ancestor in the Workflow. Nodes on sibling Branches are never sources. |
+| Same [Object Family](/advanced-guide/datahub/datagraph/entity-groups) | Its Object belongs to at least one Object Family that this Node's Object also belongs to. |
+| Product output | It returns an output column with the `product_id` or `reference_id` [answer role](/advanced-guide/datahub/datagraph/annotations#answer-roles). `product_id` values feed `excluded_product_ids`, `reference_id` values feed `excluded_reference_ids`. |
+
+The Object Family rule keeps unrelated Objects apart: a store finder or a weather Object returning a `reference_id` never removes products from a product recommendation slot.
+
+### Drawer fields
+
+| Field | Description |
+|-------|-------------|
+| **Exclude products from earlier slots automatically** | Selects every eligible slot and keeps the list up to date. Visible when **Datagraph Object: automatic exclusions** is enabled in the Workflows settings → **Features** tab, or when the Node already uses it. |
+| **Exclude products from slots** | Tech admins only. Picks eligible slots manually. Locked while the automatic switch is on, and disabled when no earlier slot is eligible. |
+| **Excluded product ids** / **Excluded reference ids** | Tech admins only. Static IDs, typed and confirmed with Enter, that are always excluded. They are kept in both modes. |
+
+All fields are disabled until an Object is selected.
+
+![Exclusions part of the Datagraph Object drawer: the slot picker lists only Bestsellers, the earlier slot whose Object shares the family](/images/workflows/workflow-exclusion-sources.png)
+
+### Automatic and manual modes
+
+- **Automatic:** each committed change of the Workflow re-evaluates the eligible slots. Adding an earlier Node of the same Object Family adds it to the exclusions; moving or removing it, or changing its Object to one outside the Object Family, removes it.
+- **Manual:** the slots you picked stay as configured. A slot that stops being eligible is removed from the exclusions; the other slots and the static IDs are kept.
+
+Turning the automatic switch off keeps the slots it selected, which you can then adjust manually.
+
+![Automatic exclusions enabled: the slot picker is locked on Bestsellers and the static product ID SKU-1042 stays editable](/images/workflows/workflow-automatic-exclusions.png)
+
+### Example: Newsletter Product Slots
+
+A newsletter Workflow chains three Datagraph Object Nodes on one Branch:
+
+| Slot | Object | Object Family | Output column with answer role |
+|------|--------|---------------|-------------------------------|
+| 1 | `Bestsellers` | Product recommendations | `product_id` |
+| 2 | `Nearest stores` | Stores | `store_id` as `reference_id` |
+| 3 | `New arrivals` | Product recommendations | `product_id` |
+
+With automatic exclusions on slot 3, **Exclude products from slots** offers and selects only `Bestsellers`. `Nearest stores` is earlier on the Branch and returns a `reference_id`, but its Object is not in the Product recommendations family. At execution time, `New arrivals` receives the `product_id` values returned by `Bestsellers` in `excluded_product_ids`, plus the static ID `SKU-1042`.
+
+```mermaid
+flowchart LR
+  A["Slot 1 · Bestsellers<br/>Product recommendations"] --> B["Slot 2 · Nearest stores<br/>Stores"]
+  B --> C["Slot 3 · New arrivals<br/>Product recommendations"]
+  A -. "product_id → excluded_product_ids" .-> C
+  B -. "different Object Family: not a source" .-x C
+```
+
 ## Output
 
 The Node returns a list of rows. Each row holds the output columns inferred by the Object, with text, numeric, or empty values.
