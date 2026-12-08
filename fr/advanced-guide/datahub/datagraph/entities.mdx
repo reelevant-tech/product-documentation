@@ -106,6 +106,14 @@ ORDER BY event_count DESC, recent_events.product_id
 LIMIT 5
 ```
 
+### Filtres de date pour les Datasources Analytics
+
+<Info>
+  Chaque lecture d'une Datasource Analytics non mutable exige une borne inférieure sur l'une de ses colonnes date-heure. Ajoutez-la là où la Datasource est lue, y compris dans une requête `WITH` ou une sous-requête qui la lit.
+
+  Par exemple, `events.event_time >= NOW() - INTERVAL '30 days'` fixe la date de début. Une borne supérieure seule ne suffit pas. Si la borne inférieure utilise un paramètre facultatif, utilisez `COALESCE` avec une valeur littérale non nulle en dernier argument. Sans borne inférieure valide, l'erreur indique la Datasource, son alias et les colonnes date-heure que vous pouvez filtrer.
+</Info>
+
 ## Exemples concrets
 
 Les schémas ci-dessous proviennent d'un modèle d'annonces immobilières construit sur cinq Datasources : utilisateurs, annonces, prix au mètre carré par zone, recommandations pré-calculées et contenus éditoriaux.
@@ -153,6 +161,12 @@ Types de paramètres acceptés :
   Un paramètre NULL comparé avec `=` ou `<>` ne correspond jamais. L'éditeur le signale et demande d'utiliser `IS NULL` ou `IS NOT NULL` dans la requête SQL.
 </Info>
 
+<Info>
+  Les valeurs facultatives omises sont retirées des listes `IN` et `NOT IN`. Si la liste devient vide, la requête échoue, sauf si une condition prévoit le cas où toutes les valeurs sont omises.
+
+  Pour ignorer un filtre d'exclusion lorsque les deux paramètres sont omis, utilisez `(($1 IS NULL AND $2 IS NULL) OR product_id NOT IN ($1, $2))`. Si au moins une valeur est fournie, le filtre utilise les valeurs fournies.
+</Info>
+
 ## Valeurs suggérées
 
 Chaque paramètre peut porter une **valeur suggérée** et une liste de **valeurs autorisées**. Les deux sont des indications de configuration pour le Data Node Objet Datagraph — voir [Objet Datagraph](/fr/advanced-guide/workflows/data-nodes/datagraph#valeurs-de-parametres-suggerees). Elles ne changent rien à l'exécution du SQL.
@@ -195,7 +209,9 @@ La signification se configure séparément avec les [rôles des réponses](/fr/a
 3. La fenêtre indique *Renseignez les paramètres de l'objet avant d'exécuter l'aperçu SQL*. Chaque paramètre affiche son type attendu et sa description courte.
 4. Cliquez sur **Remplir avec des exemples** pour trouver des valeurs, puis sur **Exécuter la requête**.
 
-Le panneau **Preview** retourne jusqu'à 10 lignes, avec le nombre de lignes et un **Trace ID** utile au support.
+<Info>
+  Le panneau **Preview** affiche jusqu'à 10 lignes, le nombre de lignes et un **Trace ID** utile au support. Cette limite d'affichage ne signifie pas que l'Objet ne trouve que 10 lignes.
+</Info>
 
 | Message de l'éditeur | Signification |
 |----------------------|---------------|
@@ -209,6 +225,16 @@ La page **Requêtes** — **DataHub → Datagraph → Requêtes** — exécute l
 ## Publication
 
 Cliquez sur **Publier** pour ouvrir la fenêtre **Publier l'objet**. Le brouillon est publié, la version précédente devient inactive et une nouvelle copie brouillon est créée. Seuls les Objets publiés sont sélectionnables dans les Workflows.
+
+<Info>
+  Le contrôle de publication autorise jusqu'à **5 jointures** et **10 lectures de tables** dans le plan de requête. Une requête `WITH` référencée à plusieurs endroits peut ajouter des lectures ou des jointures à chaque utilisation.
+
+  Lorsque la requête est exécutée, le contrôle vérifie aussi que la durée mesurée ne dépasse pas **800 ms**. Si un paramètre obligatoire n'a pas de valeur d'exemple, seules les jointures et les lectures du plan sont vérifiées, pas la durée.
+</Info>
+
+<Info>
+  Après la publication d'une modification du SQL, les prochaines requêtes des Workflows publiés utilisent la nouvelle version de l'Objet. Il n'est pas nécessaire de republier ces Workflows pour une modification du SQL. Les [modifications d'annotations](/fr/advanced-guide/datahub/datagraph/annotations#enregistrer-publier-et-republier) nécessitent en revanche de republier les Workflows.
+</Info>
 
 <Info>
   Lorsqu'un Objet appartient à une [Famille d'objets Datagraph](/fr/advanced-guide/datahub/datagraph/entity-groups) publiée, sa publication échoue avec *Entity group contract violated* si ses colonnes ne respectent plus le contrat. Un Objet membre d'une famille publiée ne peut pas être supprimé.
