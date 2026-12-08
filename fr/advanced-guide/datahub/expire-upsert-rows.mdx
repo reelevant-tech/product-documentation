@@ -5,7 +5,7 @@ description: "Supprimez les lignes qu'une Datasource Upsert conserve après que 
 
 ## Avant de commencer
 
-Un import Upsert met à jour les lignes qu'il envoie et insère les nouvelles. Il ne supprime jamais de ligne : une ligne qui disparaît de la source reste dans la Datasource.
+Un import Upsert met à jour les lignes qu'il envoie et insère les nouvelles. Une ligne absente de la source reste dans la Datasource, sauf si vous configurez une expiration ou envoyez un [marqueur de suppression](/fr/advanced-guide/datahub/upsert-delete-marker).
 
 Deux options suppriment ces lignes après chaque import. Elles sont disponibles lorsque toutes les conditions suivantes sont remplies :
 
