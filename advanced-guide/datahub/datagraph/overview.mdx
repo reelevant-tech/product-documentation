@@ -13,7 +13,7 @@ The Datagraph turns independent Datasources into a single relational data model.
 
 | Object | Purpose |
 |--------|---------|
-| **Datagraph Schema** | The data model: one table per Datasource, with typed columns and relations between tables. |
+| **Datagraph Schema** | The data model: one table per Datasource, with typed columns and relations between tables. Each Team can have its own layer, stacked on the layers of its parent Teams. |
 | **Datagraph Object** | A named SQL query written against that model, with declared parameters and inferred output columns. |
 
 A published Object is consumable by the **Datagraph Object** Data Node in a Workflow, so the same logic is written once and reused across Workflows.
@@ -41,14 +41,27 @@ A Datagraph Schema is a list of tables. Each table carries the following attribu
 
 Table names always match the selected Datasource, which keeps the model and the DataHub aligned. Relations behave like foreign keys: a list of local columns pointing at the same number of columns in a referenced table.
 
+## Teams and Inheritance
+
+The Datagraph Schema is split by [Team](/product-guide/account/teams). A Team has at most one layer, holding only the tables and columns it adds. Its effective schema is its own layer plus the layers of its ancestors, up to a Team excluded from ancestor inheritance.
+
+| Resource | Teams rule |
+|----------|------------|
+| **Datagraph Schema** layer | At most one per Team. Child Teams can add tables, columns, and relations, never remove or retype inherited ones. |
+| **Datagraph Object** | Needs at least one Team. Must be valid against the effective schema of each of its Teams. |
+| **Datagraph Object Family** | Has no schema. Its member Objects can come from different layers. |
+| **Workflow** and **Content** | Can only use Objects and Object Families reachable from their own Teams. |
+
+See [How Team Schemas Are Inherited](/advanced-guide/datahub/datagraph/schema#how-team-schemas-are-inherited) for a worked example and diagrams.
+
 ## Versions and Publishing
 
-Both objects follow the same lifecycle.
+Both objects follow the same lifecycle. For the Datagraph Schema, each Team layer has its own versions.
 
 | Status | Meaning |
 |--------|---------|
 | **Draft** | The editable version. Saving updates the Draft only. |
-| **Published** / **Live** | The version used by Workflows and for analysis in the **Relations** tab. |
+| **Published** / **Live** | The version used by Workflows and for join analysis. |
 | **Inactive** | A previously published version, retained for history. |
 
 Publishing promotes the Draft to Live, marks the previous Live version Inactive, then creates a fresh Draft copy of the new Live definition. You therefore always have a Draft to work in, and publishing never leaves you without an editable version.
@@ -65,10 +78,10 @@ Access is controlled by two separate permissions, both scoped to Company and Tea
 
 <CardGroup cols={2}>
   <Card title="Schema" icon="table-columns" href="/advanced-guide/datahub/datagraph/schema">
-    Define tables, columns, and relations.
+    Define tables, columns, and relations per Team.
   </Card>
   <Card title="Schema views" icon="diagram-project" href="/advanced-guide/datahub/datagraph/explorer">
-    Inspect the Diagram, Relations, and Datasources tabs on the Schema page.
+    Inspect the List and Diagram views on the Schema page.
   </Card>
   <Card title="Objects" icon="code" href="/advanced-guide/datahub/datagraph/entities">
     Write parameterised SQL and publish it for Workflows.

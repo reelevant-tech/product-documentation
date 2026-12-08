@@ -69,6 +69,7 @@ type ValidateSchemaResponse = {
 const accessToken = process.env.REELEVANT_ACCESS_TOKEN
 assert(accessToken, 'REELEVANT_ACCESS_TOKEN is required')
 
+const europeTeamId = '65f0c2a7d4e3b1a9c8f71234'
 const productsDatasourceId = '8b53d7f1c2a94e6ea0b41d77'
 const purchasesDatasourceId = '6a1f9c24e0b84f0f9a2d7c31'
 
@@ -113,7 +114,7 @@ const response = await fetch(`${API_BASE_URL}/datagraph/schemas/validate`, {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
   },
-  body: JSON.stringify({ schema }),
+  body: JSON.stringify({ schema, resourceGroupIds: [europeTeamId] }),
 })
 
 const payload = (await response.json()) as { status: string; data: ValidateSchemaResponse }
@@ -138,15 +139,28 @@ Every endpoint below requires an OAuth 2.0 access token. See [Authentication](/d
 
 | Method | Path | Description |
 |--------|------|-------------|
-| `POST` | `/datagraph/schemas` | Create the Datagraph Schema with a Draft version. |
-| `POST` | `/datagraph/schemas/validate` | Validate a definition and analyse its relations. Nothing is persisted. |
-| `GET` | `/datagraph/schemas` | List Datagraph Schemas (`page`, `perPage`). |
+| `POST` | `/datagraph/schemas` | Create a Team layer with a Draft version. |
+| `POST` | `/datagraph/schemas/validate` | Validate a layer definition against the effective schemas of its Teams and analyse its relations. Nothing is persisted. |
+| `GET` | `/datagraph/schemas` | List Team layers (`page`, `perPage`, `resourceGroupIds`). |
 | `GET` | `/datagraph/schemas/{id}` | Read a Datagraph Schema with its Draft and Live versions. |
-| `PATCH` | `/datagraph/schemas/{id}` | Replace the Draft definition. |
+| `PATCH` | `/datagraph/schemas/{id}` | Replace the Draft definition, rename the layer, or change its Teams. |
 | `POST` | `/datagraph/schemas/{id}/publish` | Promote the Draft version to Live. |
-| `DELETE` | `/datagraph/schemas/{id}` | Delete the Datagraph Schema and its versions. |
+| `DELETE` | `/datagraph/schemas/{id}` | Delete the layer and its versions. |
 
 Full request and response schemas are in the [API reference](/api-reference/datagraph/list-datagraph-schemas).
+
+## Team Layers
+
+A Datagraph Schema is a layer registered on one or more Teams (Resource Groups), with at most one layer per Team. The effective schema of a Team is its own layer merged with the layers of its ancestors, stopping at a Team with `excludeFromAncestorInheritance`. See [How Team Schemas Are Inherited](/advanced-guide/datahub/datagraph/schema#how-team-schemas-are-inherited).
+
+| Body field | Type | Endpoints | Description |
+|------------|------|-----------|-------------|
+| `name` | `string` | `POST`, `PATCH` | Display name of the layer. |
+| `resourceGroupIds` | `string[]` | `POST`, `PATCH`, `validate` | Teams the layer applies to, with their descendants. Defaults to the topmost Teams of the token scope on `POST`. |
+| `schemaId` | `string` | `validate` | Id of the layer being replaced, when it already exists. |
+| `schema` | `Table[]` | `POST`, `PATCH`, `validate` | The layer definition: only the tables and columns this layer adds. |
+
+A layer can add tables, add columns to an inherited table, and add relations to inherited tables. It cannot redeclare an inherited column. Every Team of the layer must reach the Datasources of its tables.
 
 ## Definition Format
 
@@ -182,7 +196,7 @@ The `schema` body field is an array of tables.
 | `type` | `'Relation'` | Yes | Discriminator. |
 | `columns` | `string[]` | Yes | Local columns. |
 | `reference.datasourceId` | `string` | Yes | Referenced Datasource. |
-| `reference.table` | `string` | Yes | Referenced table, which must exist in the same definition. |
+| `reference.table` | `string` | Yes | Referenced table, which must exist in the effective schema of the layer Teams. |
 | `reference.columns` | `string[]` | Yes | Referenced columns. Same length as `columns`. |
 | `description` | `string` | No | Documentation only. |
 
@@ -255,9 +269,11 @@ Publishing promotes the Draft version to Live, marks the previous Live version i
 | Status | Condition | Handling |
 |--------|-----------|----------|
 | `400` | The definition is structurally invalid, or the Draft version is missing on publish. | Call `/datagraph/schemas/validate` and surface `validation.error.issues`. |
+| `400` | `DatagraphTeamsCannotReach`: a Team of the layer cannot reach a Datasource of its tables. | Read `resources` in the payload, then fix the Teams or the Datasource Teams. |
+| `400` | `DatagraphSchemaBreaksLiveObjects`: the change breaks a Live Object of a Team using the layer. | Read `objects` in the payload and prepare a schema migration. |
 | `403` | The token lacks the `DatagraphSchema` permission for the action. | Check the role. See [Permissions](/product-guide/account/permissions). |
 | `404` | Unknown schema `id`, or a referenced Datasource is not readable by the token. | Verify the identifiers within the current company scope. |
-| `409` | A Datagraph Schema already exists for the company. | One Datagraph Schema exists per company: `PATCH` the existing one instead of creating another. |
+| `409` | `DatagraphSchemaAlreadyExists`: a Team in `resourceGroupIds` already has a layer. | List the layers with `resourceGroupIds` and `PATCH` the existing one instead of creating another. |
 
 ```typescript
 const createResponse = await fetch(`${API_BASE_URL}/datagraph/schemas`, {
@@ -266,13 +282,14 @@ const createResponse = await fetch(`${API_BASE_URL}/datagraph/schemas`, {
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
   },
-  body: JSON.stringify({ schema }),
+  body: JSON.stringify({ name: 'Europe', resourceGroupIds: [europeTeamId], schema }),
 })
 
 if (createResponse.status === 409) {
-  const listResponse = await fetch(`${API_BASE_URL}/datagraph/schemas`, {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  })
+  const listResponse = await fetch(
+    `${API_BASE_URL}/datagraph/schemas?${new URLSearchParams({ resourceGroupIds: europeTeamId })}`,
+    { headers: { Authorization: `Bearer ${accessToken}` } },
+  )
   const { data: schemas } = (await listResponse.json()) as { data: { _id: string }[] }
   const existingSchemaId = schemas[0]._id
 
