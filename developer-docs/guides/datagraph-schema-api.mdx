@@ -269,7 +269,7 @@ Publishing promotes the Draft version to Live, marks the previous Live version i
 | `400` | `DatagraphSchemaBreaksLiveObjects`: the change breaks a Live Object of a Team using the layer. | Read `objects` in the payload and prepare a schema migration. |
 | `403` | The token lacks the `DatagraphSchema` permission for the action. | Check the role. See [Permissions](/product-guide/account/permissions). |
 | `404` | Unknown schema `id`, or a referenced Datasource is not readable by the token. | Verify the identifiers within the current company scope. |
-| `409` | `DatagraphSchemaAlreadyExists`: a Team in `resourceGroupIds` already has a layer. | List the layers with `resourceGroupIds` and `PATCH` the existing one instead of creating another. |
+| `409` | `DatagraphSchemaAlreadyExists`: a Team in `resourceGroupIds` already has a layer. | List the layers with `resourceGroupIds`, merge your tables into the existing Draft definition, and `PATCH` it. `PATCH` replaces the whole definition for every Team on the layer. |
 
 ```typescript
 const createResponse = await fetch(`${API_BASE_URL}/datagraph/schemas`, {
@@ -286,17 +286,32 @@ if (createResponse.status === 409) {
     `${API_BASE_URL}/datagraph/schemas?${new URLSearchParams({ resourceGroupIds: europeTeamId })}`,
     { headers: { Authorization: `Bearer ${accessToken}` } },
   )
-  const { data: schemas } = (await listResponse.json()) as { data: { _id: string }[] }
-  const existingSchemaId = schemas[0]._id
+  const { data: layers } = (await listResponse.json()) as {
+    data: { id: string; versions: { state: 'draft' | 'live'; definition: DatagraphTable[] }[] }[]
+  }
+  const existingLayer = layers[0]
+  const current =
+    existingLayer.versions.find(version => version.state === 'draft') ??
+    existingLayer.versions.find(version => version.state === 'live')
+  // The layer can be shared by several Teams: keep its other tables.
+  const added = new Set(schema.map(table => table.datasourceId))
+  const merged = [
+    ...(current?.definition ?? []).filter(table => !added.has(table.datasourceId)),
+    ...schema,
+  ]
 
-  await fetch(`${API_BASE_URL}/datagraph/schemas/${existingSchemaId}`, {
+  const patchResponse = await fetch(`${API_BASE_URL}/datagraph/schemas/${existingLayer.id}`, {
     method: 'PATCH',
     headers: {
       Authorization: `Bearer ${accessToken}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ schema }),
+    body: JSON.stringify({ schema: merged }),
   })
+  if (!patchResponse.ok) {
+    const error = (await patchResponse.json()) as { message: string; code: number }
+    throw new Error(`Update failed (${error.code}): ${error.message}`)
+  }
 }
 ```
 
