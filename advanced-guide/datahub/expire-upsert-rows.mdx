@@ -5,7 +5,7 @@ description: 'Delete the rows that an Upsert Datasource keeps after its source s
 
 ## Before you begin
 
-An Upsert import updates the rows it sends and inserts the new ones. It never deletes a row: a row that disappears from the source stays in the Datasource.
+An Upsert import updates the rows it sends and inserts the new ones. A row that disappears from the source stays in the Datasource unless you configure expiry or send a [deletion marker](/advanced-guide/datahub/upsert-delete-marker).
 
 Two options delete these rows after each import. They are available when all of the following conditions are met:
 

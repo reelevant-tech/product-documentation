@@ -18,7 +18,7 @@ Cette opération est conçue pour les demandes de confidentialité ciblées. Ell
 
 ## Fonctionnement de l'anonymisation
 
-Votre processus de confidentialité transmet une ou plusieurs valeurs de clé primaire à l'opération d'anonymisation de la Datasource. Reelevant écrit un marqueur de suppression pour chaque identifiant dans le flux Upsert actif.
+Votre processus de confidentialité transmet une ou plusieurs valeurs de clé primaire à l'opération d'anonymisation de la Datasource. Reelevant écrit le [marqueur de suppression configuré](/fr/advanced-guide/datahub/upsert-delete-marker) pour chaque identifiant dans le flux Upsert actif.
 
 Après le traitement des marqueurs, les enregistrements correspondants n'apparaissent plus dans les requêtes de la Datasource. Les autres enregistrements restent disponibles et inchangés.
 

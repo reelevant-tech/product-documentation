@@ -1,0 +1,33 @@
+---
+title: 'Deleting Upsert Rows'
+description: 'Configure a dedicated boolean deletion marker for an Upsert Datasource'
+---
+
+## Configure the deletion marker
+
+An Upsert Datasource uses a dedicated boolean column to mark rows for deletion. Use `rlvt_deleted` by default, or set `deleteRecordColumn` to a custom column name.
+
+Match the column name in the input file or stream exactly. If you use [field mapping](/advanced-guide/datahub/field-mapping), you can map a differently named boolean source field to the configured marker. For example, map `toAnonymize` from the input to a marker named `to_delete`.
+
+To delete a row, send its primary key and set the marker to `true`. Once the deletion is processed, the row is no longer returned by queries.
+
+The marker is hidden from queryable fields, suggested filter values and Datagraph Objects. You cannot use it as a filter or display it in a result.
+
+## Avoid invalid configurations
+
+Never use a business field, such as a purchase date, as the deletion marker. The marker must not be sortable or double as the primary key, comparison column or overwrite-by field.
+
+If the configuration is rejected, the error starts with `Invalid upsert delete marker "<name>":` and gives a reason:
+
+| Reason | What to check |
+|---|---|
+| `must be a dedicated boolean column` | Use a separate boolean field instead of a business field. |
+| `must not be sortable` | Disable sorting for the marker. |
+| `must not be the primary key` or `must not be a primary key` | Use a column that is not a key. |
+| `must not be the comparison column` | Use a different column to compare updates. |
+| `must not be the overwriteBy column` | Keep the marker separate from the field that controls row expiry. |
+| `has conflicting field definitions` | Check that the marker has a single, consistent field definition. |
+
+<Info>
+  Contact Engineering before changing the marker on a LIVE Datasource. Escalate if you see a `duplicate qualified field name` error mentioning `rlvt_deleted`.
+</Info>

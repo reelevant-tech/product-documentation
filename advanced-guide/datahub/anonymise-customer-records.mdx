@@ -18,7 +18,7 @@ This operation is designed for targeted privacy requests. It removes selected re
 
 ## How record-level anonymisation works
 
-Your privacy process sends one or more primary key values to the Datasource anonymisation operation. Reelevant writes a deletion marker for each identifier into the live Upsert stream.
+Your privacy process sends one or more primary key values to the Datasource anonymisation operation. Reelevant writes the [configured deletion marker](/advanced-guide/datahub/upsert-delete-marker) for each identifier into the live Upsert stream.
 
 After the markers are processed, the matching records stop appearing in Datasource queries. Other records remain available and unchanged.
 

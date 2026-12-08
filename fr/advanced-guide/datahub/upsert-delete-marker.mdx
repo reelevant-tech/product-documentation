@@ -1,0 +1,33 @@
+---
+title: 'Supprimer des lignes Upsert'
+description: "Configurez un marqueur de suppression booléen dédié pour une Datasource Upsert"
+---
+
+## Configurer le marqueur de suppression
+
+Une Datasource Upsert utilise une colonne booléenne dédiée pour marquer les lignes à supprimer. Le nom par défaut est `rlvt_deleted`. Pour utiliser un autre nom, renseignez `deleteRecordColumn`.
+
+Le nom doit correspondre exactement à celui de la colonne dans le fichier ou le flux entrant. Avec la [correspondance des champs](/fr/advanced-guide/datahub/field-mapping), vous pouvez associer un champ booléen source portant un autre nom au marqueur configuré. Par exemple, associez le champ source `toAnonymize` au marqueur `to_delete`.
+
+Pour supprimer une ligne, transmettez sa clé primaire avec la valeur `true` pour le marqueur. Une fois la suppression traitée, les requêtes ne renvoient plus cette ligne.
+
+Le marqueur est masqué dans les champs interrogeables, les valeurs de filtre suggérées et les Datagraph Objects. Vous ne pouvez ni filtrer sur ce champ ni l’afficher dans les résultats.
+
+## Éviter les configurations invalides
+
+N’utilisez jamais un champ métier, comme une date d’achat, comme marqueur de suppression. Le marqueur ne doit être ni triable, ni utilisé comme clé primaire, colonne de comparaison ou champ de remplacement (`overwriteBy`).
+
+Si la configuration est rejetée, le message d’erreur commence par `Invalid upsert delete marker "<name>":` et indique la raison :
+
+| Raison | Point à vérifier |
+|---|---|
+| `must be a dedicated boolean column` | Utilisez un champ booléen distinct, pas un champ métier. |
+| `must not be sortable` | Désactivez le tri sur le marqueur. |
+| `must not be the primary key` ou `must not be a primary key` | Utilisez une colonne qui ne sert pas de clé. |
+| `must not be the comparison column` | Comparez les mises à jour avec une autre colonne. |
+| `must not be the overwriteBy column` | Séparez le marqueur du champ qui contrôle l’expiration des lignes. |
+| `has conflicting field definitions` | Vérifiez que le marqueur a une seule définition de champ cohérente. |
+
+<Info>
+  Contactez l’équipe Engineering avant de changer le marqueur d’une Datasource LIVE. Signalez-lui toute erreur `duplicate qualified field name` qui mentionne `rlvt_deleted`.
+</Info>
