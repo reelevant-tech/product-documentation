@@ -104,6 +104,14 @@ ORDER BY event_count DESC, recent_events.product_id
 LIMIT 5
 ```
 
+### Date filters for Analytics Datasources
+
+<Info>
+  Each read of a non-mutable Analytics Datasource needs a lower bound on one of its datetime columns. Add it where the Datasource is read, including inside a `WITH` query or subquery that reads it.
+
+  For example, `events.event_time >= NOW() - INTERVAL '30 days'` sets the earliest date. An upper bound alone is not enough. If the lower bound uses an optional parameter, use `COALESCE` with a non-null literal as its final argument. Without a valid lower bound, the error identifies the Datasource, its alias and the datetime columns you can filter on.
+</Info>
+
 ## Worked Examples
 
 The patterns below come from a property listings model built on five Datasources: users, listings, price-per-square-metre by area, pre-computed recommendations, and editorial content.
@@ -151,6 +159,12 @@ Accepted parameter types:
   A NULL parameter compared with `=` or `<>` never matches. The editor flags it and asks you to use `IS NULL` or `IS NOT NULL` in the SQL query instead.
 </Info>
 
+<Info>
+  Omitted optional values are removed from `IN` and `NOT IN` lists. If that leaves an empty list, the query fails unless a guard handles the all-omitted case.
+
+  To skip an exclusion filter when both parameters are omitted, use `(($1 IS NULL AND $2 IS NULL) OR product_id NOT IN ($1, $2))`. If any value is supplied, the filter uses the supplied values.
+</Info>
+
 ## Suggested Values
 
 Each parameter can carry a **suggested value** and a list of **allowed values**. Both are configuration hints for the Datagraph Object Node — see [Datagraph Object](/advanced-guide/workflows/data-nodes/datagraph#suggested-parameter-values). They change nothing when the SQL runs.
@@ -193,7 +207,9 @@ Semantic meaning is configured separately through [answer roles](/advanced-guide
 3. The modal says *Fill in the object parameters before running the SQL preview*. Each parameter shows its type and short description.
 4. Select **Fill sample values** to find realistic values, then click **RUN QUERY**.
 
-The **Preview** panel returns up to 10 rows with the row count and a **Trace ID** for support requests.
+<Info>
+  The **Preview** panel displays up to 10 rows, a row count and a **Trace ID** for support requests. The 10-row display limit does not mean the Object matches only 10 rows.
+</Info>
 
 | Editor message | Meaning |
 |----------------|---------|
@@ -207,6 +223,16 @@ The **Queries** page is available at **DataHub → Datagraph → Queries**. It r
 ## Publishing
 
 Click **Publish** to open the **Publish object** dialog and publish the Draft. The previous Published version becomes Inactive, and a new Draft copy is created. Only published Objects are selectable in Workflows.
+
+<Info>
+  The publish check allows up to **5 joins** and **10 table scans** in the query plan. A `WITH` query reused in several places can add scans or joins for each use.
+
+  When the check runs the query, it also checks the measured duration against **800 ms**. If it can only inspect the plan because a required parameter has no sample value, it checks joins and scans but not duration.
+</Info>
+
+<Info>
+  After you publish a SQL change, the next queries from published Workflows use the new Object version. You do not need to republish those Workflows for SQL changes. [Annotation changes](/advanced-guide/datahub/datagraph/annotations#saving-publishing-and-republishing) are different and require Workflow republication.
+</Info>
 
 The **Delete object** dialog warns that *Workflows that query this object will stop resolving*. Deleting an Object cannot be undone.
 
