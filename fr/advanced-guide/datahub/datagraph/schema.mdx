@@ -1,33 +1,184 @@
 ---
 title: 'Datagraph Schema'
-description: 'Définissez les tables, colonnes et relations du Datagraph, puis publiez le modèle'
+description: 'Définissez les tables, colonnes et relations du Datagraph par Team, comprenez l''héritage entre Teams parentes et enfants, puis publiez le modèle'
 ---
 
 ## Vue d'ensemble
 
-La page **Schema** — *Design and manage your data model schema* — est l'endroit où le modèle de données du Datagraph est construit. Ouvrez **DataHub → Datagraph → Schema**. Il existe un Datagraph Schema par compte, avec une version Draft et une version Published.
+La page **Schema** — *Design and manage your data model schema* — est l'endroit où le modèle de données du Datagraph est construit. Ouvrez **DataHub → Datagraph → Schema**.
+
+Le modèle est construit par [Team](/fr/product-guide/account/teams). Chaque Team peut avoir son propre Datagraph Schema, appelé sa couche. La couche d'une Team ne contient que ce que cette Team ajoute : les tables héritées de ses Teams parentes n'y sont pas copiées.
+
+Le schéma réellement utilisé par une Team, son **schéma effectif**, est sa propre couche empilée sur les couches de ses Teams parentes. Chaque couche a ses propres versions Draft et Published.
 
 ## Avant de commencer
 
-- Les Datasources que vous souhaitez modéliser doivent déjà exister dans le [DataHub](/fr/product-guide/datahub/overview).
-- Les noms et types de colonnes sont lus depuis le field mapping de la Datasource : consultez d'abord le [field mapping](/fr/advanced-guide/datahub/field-mapping).
+- Les Datasources à modéliser doivent déjà exister dans le [DataHub](/fr/product-guide/datahub/overview), et être accessibles depuis les Teams qui reçoivent la table.
+- Les noms et types de colonnes proviennent du field mapping de la Datasource : vérifiez d'abord le [field mapping](/fr/advanced-guide/datahub/field-mapping).
+- Vérifiez votre [hiérarchie de Teams](/fr/product-guide/account/teams#team-hierarchy) : elle détermine quelles Teams héritent de chaque table.
 - La publication nécessite la permission de mise à jour sur **Datagraph Schema**.
 
-## Disposition de l'éditeur
+## Héritage des schémas entre Teams
 
-L'onglet **Visual** permet de modifier les tables, les colonnes et les relations. Son sélecteur **JSON** change la vue de l'éditeur. Utilisez **Save** pour enregistrer le Draft et **PUBLISH** pour le publier.
+Une Team hérite des couches de tous ses ancêtres : ses Teams parentes, leurs parentes, et ainsi de suite jusqu'au sommet de la hiérarchie. L'héritage est additif.
 
-Les onglets **Diagram**, **Relations** et **Datasources** permettent d'explorer le modèle. Diagram inclut des commandes de zoom, tandis que Relations affiche l'analyse des jointures.
+| Une Team enfant peut | Une Team enfant ne peut pas |
+|----------------------|-----------------------------|
+| Ajouter une table qu'aucune parente ne déclare. | Retirer une table héritée d'une parente. |
+| Étendre une table héritée avec de nouvelles colonnes. | Retirer une colonne héritée. |
+| Ajouter des relations à une table héritée. | Changer le type d'une colonne héritée. |
+
+L'héritage s'arrête à une Team dont l'option [**Exclude from ancestor inheritance**](/fr/product-guide/account/teams#exclude-from-ancestor-inheritance) est activée. Cette Team n'utilise que sa propre couche, et ses enfants héritent d'elle normalement.
+
+### Exemple détaillé
+
+Un distributeur a la hiérarchie de Teams suivante. Quatre Teams ont leur propre couche.
+
+| Team | Parente | Couche propre |
+|------|---------|---------------|
+| **Global** | — | `Customers`, `Products`, `Purchases` |
+| **Europe** | Global | `Stores`, plus `loyalty_tier` et `preferred_store_id` sur `Customers` |
+| **France** | Europe | `Promotions France` |
+| **Germany** | Europe | Aucune |
+| **Outlet** | Europe, avec **Exclude from ancestor inheritance** | `Products`, `Outlet stock` |
+| **Americas** | Global | Aucune |
+
+Le diagramme montre les couches empilées par chaque Team. Les flèches pleines représentent la hiérarchie de Teams, la flèche pointillée l'endroit où l'héritage s'arrête.
+
+```mermaid
+flowchart TD
+  Global["Global<br/>Customers · Products · Purchases"]
+  Europe["Europe<br/>+ Stores<br/>+ Customers.loyalty_tier"]
+  France["France<br/>+ Promotions France"]
+  Germany["Germany<br/>pas de couche propre"]
+  Outlet["Outlet<br/>Products · Outlet stock<br/>exclue de l'héritage des ancêtres"]
+  Americas["Americas<br/>pas de couche propre"]
+
+  Global --> Europe
+  Global --> Americas
+  Europe --> France
+  Europe --> Germany
+  Europe -.-x|l'héritage s'arrête| Outlet
+```
+
+Chaque Team obtient donc le schéma effectif suivant.
+
+| Team | Couches utilisées | Tables du schéma effectif |
+|------|-------------------|---------------------------|
+| **Global** | Global | `Customers`, `Products`, `Purchases` |
+| **Europe** | Global + Europe | `Customers` avec `loyalty_tier`, `Products`, `Purchases`, `Stores` |
+| **France** | Global + Europe + France | Tout Europe, plus `Promotions France` |
+| **Germany** | Global + Europe | Les mêmes tables qu'Europe |
+| **Outlet** | Outlet | `Products`, `Outlet stock` |
+| **Americas** | Global | Les mêmes tables que Global |
+
+```mermaid
+flowchart LR
+  G["Couche Global<br/>Customers : customer_id, email_sha256, country, signup_date<br/>Products · Purchases"]
+  E["Couche Europe<br/>Customers : + loyalty_tier, + preferred_store_id<br/>Stores"]
+  F["Couche France<br/>Promotions France"]
+  R["Schéma effectif de France<br/>Customers : 6 colonnes<br/>Products · Purchases · Stores · Promotions France"]
+
+  G --> R
+  E --> R
+  F --> R
+```
+
+<Info>
+  Germany et Americas n'ont pas de couche propre, mais elles ont bien un schéma effectif : celui de leur ancêtre le plus proche. Une couche n'est créée pour une Team que lorsqu'une table lui est ajoutée.
+</Info>
+
+### Objets et familles d'objets
+
+Un [Objet](/fr/advanced-guide/datahub/datagraph/entities) n'est pas rattaché à une couche. Il appartient à une ou plusieurs Teams, et doit être valide sur le schéma effectif de **chacune** de ses Teams.
+
+| Teams de l'Objet | Résultat |
+|------------------|----------|
+| France | Peut joindre `Promotions France` à `Products`. |
+| France et Germany | Refusé s'il lit `Promotions France` : Germany n'a pas cette table. |
+| Outlet | Peut lire `Outlet stock`, mais pas `Customers` : Outlet n'hérite pas de Global. |
+
+Une famille d'objets n'a pas de schéma propre. Ses Objets membres peuvent venir de Teams différentes, et donc de couches différentes.
+
+## Choisir une Team
+
+Le sélecteur de Team se trouve en haut de la page, à côté du contrôle de vue. Il affiche le chemin complet de la Team, par exemple `Global / Europe / France`. Ouvrez-le pour parcourir la hiérarchie ou rechercher une Team. La Team sélectionnée est conservée dans l'adresse de la page, vous pouvez donc partager le lien.
+
+![Sélecteur de Team ouvert sur la page Schema, avec la hiérarchie Global, Europe, France, Germany, Outlet et Americas](/images/advanced-guide/datagraph/schema-team-picker.png)
+
+La liste des tables, à gauche, présente le schéma effectif de la Team :
+
+- Les tables propres à la Team apparaissent en premier.
+- Les tables des couches parentes suivent, sous **Inherited from parent teams**.
+- Sous chaque nom de table, la liste affiche les Teams les plus hautes dont la couche la déclare.
+
+![Page Schema de la Team France : sa table Promotions France est sélectionnée avec son champ Teams, et Customers, Products, Purchases et Stores sont listées sous Inherited from parent teams](/images/advanced-guide/datagraph/schema-team-own-table.png)
+
+Dans cet exemple, `Products` affiche **Global, Outlet** : Outlet la déclare à nouveau, car elle n'hérite pas de Global.
+
+![Page Schema de la Team Outlet, qui ne liste que ses propres tables Products et Outlet stock](/images/advanced-guide/datagraph/schema-team-excluded.png)
+
+Une Team sans couche propre, comme Germany, ne liste que des tables héritées. Son statut affiche **Draft** jusqu'à ce qu'une table lui soit ajoutée.
+
+![Page Schema de la Team Germany, avec uniquement des tables héritées et aucune table sélectionnée](/images/advanced-guide/datagraph/schema-team-no-layer.png)
+
+### Tables héritées
+
+Une table héritée s'ouvre en lecture seule. La notice en haut nomme les couches dont elle provient, et la liste des colonnes réunit les colonnes de toutes ces couches.
+
+Pour ajouter des colonnes ou des relations pour la Team sélectionnée uniquement, cliquez sur **Extend in this team**. La table est copiée dans la couche de la Team, et les colonnes héritées restent verrouillées.
+
+![Table Customers héritée sur la Team France, en lecture seule, avec la notice Inherited from Global, Europe et le bouton Extend in this team](/images/advanced-guide/datagraph/schema-inherited-table.png)
+
+## Vues
+
+Le contrôle de vue se trouve juste après le sélecteur de Team. Les vues disponibles dépendent du rôle de l'utilisateur.
+
+| Rôle | Vues | Contrôle |
+|------|------|----------|
+| Lecture seule | **List** | Masqué : la page s'ouvre toujours sur List. |
+| Lecture et écriture | **Configuration**, **List** | Un bouton : **Switch to read mode** ouvre List, **Switch to configuration mode** revient en arrière. |
+| Tech admin | **Configuration**, **JSON**, **Diagram**, **List** | Une liste déroulante. |
+
+**Configuration** est l'éditeur de tables. **JSON** affiche la définition de la couche. **Diagram** et **List** explorent le modèle et ses relations : voir [Vues de Schema](/fr/advanced-guide/datahub/datagraph/explorer).
+
+Utilisez **Save** pour enregistrer le Draft de la couche de la Team sélectionnée et **PUBLISH** pour le publier.
 
 ## Ajouter une table
 
-1. Cliquez sur **Add table**.
-2. Sélectionnez la Datasource dans le champ **Datasource**. Le nom de la table correspond toujours à la Datasource sélectionnée.
-3. Renseignez éventuellement la **Description** pour documenter le contenu de la table.
-4. Ajoutez les colonnes dans l'onglet **Columns**, puis les relations dans l'onglet **Relations**.
-5. Cliquez sur **Save** pour enregistrer le Draft.
+1. Sélectionnez la Team dans le sélecteur de Team.
+2. Cliquez sur **Add table**.
+3. Sélectionnez la Datasource dans le champ **Datasource**. Le nom de la table correspond toujours à la Datasource sélectionnée.
+4. Dans **Teams**, gardez la Team sélectionnée ou choisissez-en d'autres. Seule la Team du sélecteur est présélectionnée.
+5. Cliquez sur **Add**, puis ajoutez les colonnes dans l'onglet **Columns** et les relations dans l'onglet **Relations**.
+6. Cliquez sur **Save** pour enregistrer le Draft.
 
-La suppression d'une table se fait via **Delete table** et demande une confirmation.
+![Fenêtre Add table avec le champ Datasource et le champ Teams présélectionné sur France](/images/advanced-guide/datagraph/schema-add-table.png)
+
+Chaque Team sélectionnée reçoit la table dans sa propre couche. Une Team sans couche en reçoit une, empilée sur les couches qu'elle hérite de ses Teams parentes.
+
+<Tip>
+  Choisissez la Team la plus haute qui a besoin de la table. Ses Teams enfants en héritent, sauf celles où **Exclude from ancestor inheritance** est activé. Dans l'exemple, ajouter `Stores` à Europe la donne à France et Germany, mais pas à Outlet.
+</Tip>
+
+La table est ajoutée au Draft de chaque couche sélectionnée. La couche de la Team sélectionnée est enregistrée avec **Save**. Les couches des autres Teams sélectionnées sont enregistrées immédiatement, et doivent encore être publiées.
+
+## Modifier les Teams d'une table
+
+Le champ **Teams**, sous **Datasource** dans le formulaire de la table, liste les Teams dont la couche déclare la table.
+
+| Modification | Effet |
+|--------------|-------|
+| Ajouter une Team | La table est ajoutée à la couche de cette Team, créée si nécessaire. |
+| Retirer une Team | La table est retirée de la couche de cette Team. |
+
+Une couche peut être partagée par plusieurs Teams, comme lorsqu'un compte démarre avec un seul schéma pour toutes ses Teams. Retirer l'une d'elles retire la table pour toutes les Teams de cette couche. Une confirmation **Remove the table from shared schemas** liste d'abord ces Teams.
+
+Retirer une Team retire aussi la table des couches de ses Teams enfants, sauf si un enfant hérite encore de la table par une autre Team conservée.
+
+<Warning>
+  Une modification de Teams sur la couche d'une autre Team est enregistrée immédiatement, sans **Save**. Vérifiez la confirmation avant de retirer une Team d'une couche partagée.
+</Warning>
 
 ## Colonnes
 
@@ -37,15 +188,17 @@ Cliquez sur **Add column** dans l'onglet **Columns**. Une colonne reflète toujo
 |-------|-------------|
 | **Name** | Le nom de colonne utilisé dans le SQL des Objets. Doit être unique dans la table. |
 | **Datasource field** | Le champ de la Datasource qui alimente la colonne. Obligatoire. |
-| **Type** | Le type de données, héritée du field mapping de la Datasource (par exemple `string`, `number`, `price`, `datetime_iso`, `array_string`). |
+| **Type** | Le type de donnée, issu du field mapping de la Datasource (par exemple `string`, `number`, `price`, `datetime_iso`, `array_string`). |
 | **Description** | Documentation optionnelle de la colonne. |
-| **Nullable** | Si la colonne accepte les valeurs nulles. |
+| **Nullable** | Indique si la colonne accepte les valeurs nulles. |
 
 <Info>
-  **Add column** est désactivé quand la table n'a pas encore de Datasource, ou quand tous les champs de la Datasource sont déjà des colonnes. La liste affiche le nombre de colonnes, ce qui permet de vérifier la couverture d'un coup d'œil.
+  **Add column** est désactivé lorsque la table n'a pas encore de Datasource, ou lorsque chaque champ de la Datasource est déjà une colonne. La liste des colonnes affiche le nombre actuel, ce qui permet de vérifier la couverture d'un coup d'œil.
 </Info>
 
-Une colonne peut déclarer une valeur par défaut. Celle-ci doit correspondre au type : un nombre pour une colonne `number`, un booléen pour une colonne `boolean`, une chaîne pour une colonne `string`.
+Une colonne peut aussi déclarer une valeur par défaut. Elle doit correspondre au type de la colonne : un nombre pour une colonne `number`, un booléen pour une colonne `boolean`, une chaîne pour une colonne `string`.
+
+Sur une table étendue, les colonnes héritées restent dans la couche parente et ne sont pas modifiables. Ajoutez uniquement de nouvelles colonnes.
 
 ## Relations
 
@@ -58,9 +211,11 @@ Les relations sont les liens sur lesquels le Datagraph effectue ses jointures. C
 | **References → Table** | La table référencée. Sélectionnez-la avant de choisir ses colonnes. |
 | **References → Columns** | Les colonnes de la table référencée, dans le même ordre que les colonnes locales. |
 
-Les deux côtés doivent lister le même nombre de colonnes, et chaque colonne référencée doit exister.
+Les deux côtés doivent lister le même nombre de colonnes, et chaque colonne référencée doit exister. Une relation peut référencer une table héritée d'une couche parente.
 
-### Exemple concret
+Chaque relation affiche un badge de statut court, comme **Weak**, **Not measured** ou **Match unavailable**. Survolez le badge pour lire le détail dans une popover.
+
+### Exemple détaillé
 
 Une Datasource de catalogue produits et une Datasource d'achats partagent une référence produit.
 
@@ -69,46 +224,55 @@ Une Datasource de catalogue produits et une Datasource d'achats partagent une r�
 | `purchases` | `product_reference` | Référence `products.reference_id` |
 | `products` | `reference_id` | Déclarée comme clé unique |
 
-Avec cette relation, un Objet peut joindre les achats au catalogue et retourner les noms, prix et images des produits déjà commandés par une personne.
+Avec cette relation, un Objet peut joindre les achats au catalogue et retourner les noms, prix et images des produits commandés par une personne.
 
 ## Erreurs de validation
 
-L'enregistrement valide l'ensemble du modèle. Les définitions suivantes sont rejetées :
+L'enregistrement valide la couche et le schéma effectif de chaque Team qui l'utilise. Les définitions suivantes sont refusées :
 
 | Erreur | Cause |
 |--------|-------|
-| Table en doublon | Deux tables pointent vers la même Datasource. |
-| Colonne en doublon | Deux colonnes d'une table portent le même nom, ou une colonne virtuelle réutilise le nom d'une colonne réelle. |
+| Table en doublon | Deux tables pointent vers la même Datasource dans la même couche. |
+| Colonne en doublon | Deux colonnes d'une table partagent un nom, ou une colonne virtuelle réutilise le nom d'une colonne réelle. |
 | Colonne inconnue | Une relation, une clé unique ou un index référence une colonne qui n'existe pas. |
-| Table référencée inconnue | Une relation pointe vers une table absente du modèle. |
-| Nombre de colonnes incohérent | Une relation liste un nombre différent de colonnes locales et référencées. |
-| Valeur par défaut invalide | La valeur par défaut d'une colonne ne correspond pas à son type. |
+| Table référencée inconnue | Une relation pointe vers une table absente du schéma effectif de la Team. |
+| Nombre de colonnes différent | Une relation liste un nombre différent de colonnes locales et référencées. |
+| Valeur par défaut invalide | La valeur par défaut ne correspond pas au type de la colonne. |
+| Colonne héritée redéfinie | Une couche déclare à nouveau une colonne héritée d'une couche parente, par exemple avec un autre type. |
+| Datasource inaccessible | Une Team de la couche ne peut pas accéder à la Datasource de l'une de ses tables. |
+| Un schéma par Team | La Team a déjà une couche. Modifiez plutôt cette couche. |
 
 ## Publication
 
-Cliquez sur **PUBLISH** pour publier le Draft. La fenêtre de confirmation indique que la version Draft sera publiée. Après publication :
+Cliquez sur **PUBLISH** pour promouvoir le Draft de la couche de la Team sélectionnée. La fenêtre de confirmation indique que la version Draft va être publiée. Après publication :
 
 - La version Published précédente devient **Inactive**.
-- Une nouvelle copie Draft de la définition Live est créée, pour poursuivre les modifications.
+- Une nouvelle copie Draft de la définition Live est créée, pour continuer à modifier.
 - Les colonnes de sortie des Objets sont recalculées sur le nouveau modèle Published.
 
+Publier une couche parente modifie le schéma effectif de chaque Team enfant qui en hérite.
+
 <Info>
-  La validité structurelle n'est pas la qualité des données. Un modèle peut être parfaitement valide et contenir des relations dont les valeurs se recoupent à peine. Vérifiez le join match dans l'onglet **Relations** avant de publier.
+  La validité structurelle n'est pas la qualité des données. Un modèle peut être parfaitement valide et contenir des relations dont les valeurs se recoupent à peine. Vérifiez le join match dans la vue **List** avant de publier.
 </Info>
+
+<Warning>
+  Une modification qui casse un Objet Live d'une des Teams utilisant la couche est refusée. Préparez plutôt une migration de schéma.
+</Warning>
 
 ## Et ensuite ?
 
 <CardGroup cols={2}>
   <Card title="Vues de Schema" icon="diagram-project" href="/fr/advanced-guide/datahub/datagraph/explorer">
-    Inspectez les onglets Diagram, Relations et Datasources.
+    Inspectez les vues Diagram et List et leur analyse de jointure.
   </Card>
   <Card title="Objets" icon="code" href="/fr/advanced-guide/datahub/datagraph/entities">
     Interrogez le modèle et exposez les résultats aux Workflows.
   </Card>
-  <Card title="Field Mapping" icon="arrows-left-right" href="/fr/advanced-guide/datahub/field-mapping">
-    Revoyez comment les champs bruts deviennent des champs typés.
+  <Card title="Teams" icon="users" href="/fr/product-guide/account/teams">
+    Organisez la hiérarchie de Teams qui pilote l'héritage.
   </Card>
   <Card title="API Datagraph Schema" icon="terminal" href="/fr/developer-docs/guides/datagraph-schema-api">
-    Automatisez les mises à jour et la validation du modèle.
+    Automatisez la mise à jour et la validation du schéma.
   </Card>
 </CardGroup>

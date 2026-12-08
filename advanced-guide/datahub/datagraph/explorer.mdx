@@ -1,38 +1,51 @@
 ---
 title: 'Datagraph Schema views'
-description: 'Inspect the Diagram, Relations, and Datasources tabs on the Schema page and measure relation overlap'
+description: 'Explore a Team schema in the List and Diagram views, read the validation summary, and measure relation overlap'
 ---
 
 ## Overview
 
-This guide covers the **Diagram**, **Relations**, and **Datasources** tabs on the **Schema** page. Open **DataHub → Datagraph → Schema**.
+This guide covers the **List** and **Diagram** views of the **Schema** page. Open **DataHub → Datagraph → Schema**, select a Team in the Team picker, then choose the view in the view control next to it.
 
 ## Before You Begin
 
-The **Visual** tab edits tables. Its **JSON** toggle switches the editor view. Use **Save** to store the Draft and **PUBLISH** to publish it.
+The views show the layer of the selected Team. When the Team has no layer of its own, they show the layer of its closest ancestor. See [How Team Schemas Are Inherited](/advanced-guide/datahub/datagraph/schema#how-team-schemas-are-inherited).
 
-## Tabs
+The page displays a **Draft** or **Published** status badge. The views show the Draft when it exists, otherwise the Published version.
 
-| Tab | Content |
-|-----|---------|
-| **Visual** | The table editor. Use its **JSON** toggle to switch the editor view. |
-| **Diagram** | A diagram of the model. Drag to pan, scroll with the modifier key to zoom, or use **Zoom in**, **Zoom out**, and **Reset**. |
-| **Relations** | One row per relation column pair, with its **From** and **To** side and its **Join match** percentage. |
-| **Datasources** | The Datasources used in the model, with their field count, relation count, and primary key marker (**PK**). |
+## Views
 
-The page displays a **Draft** or **Published** status badge. The **Diagram**, **Relations**, and **Datasources** tabs show Draft when it exists, otherwise Published.
+| View | Content | Available to |
+|------|---------|--------------|
+| **Configuration** | The table editor. See [Schema](/advanced-guide/datahub/datagraph/schema). | Read and write, tech admin |
+| **List** | One card per Datasource of the layer, with its fields, its relations, and their join match badge. | Everyone |
+| **JSON** | The layer definition. | Tech admin |
+| **Diagram** | A diagram of the layer. Drag to pan, scroll with the modifier key to zoom, or use **Zoom in**, **Zoom out**, and **Reset**. | Tech admin |
+
+Read-only users always get **List**, and the view control is hidden. Read-and-write users switch with **Switch to read mode** and **Switch to configuration mode**.
+
+### List
+
+Each card shows the Datasource fields with their type and primary key marker (**PK**), followed by its relations as `column → table, column` with a join match badge. Search the cards with **Search datasources...**.
+
+![List view for the Europe Team, showing the Customers and Stores cards with their fields and a 31% join match badge on their relation, under a low join match warning](/images/advanced-guide/datagraph/schema-list.png)
+
+### Diagram
+
+![Diagram view for the Global Team, showing Purchases linked to Customers on customer_id and to Products on product_id](/images/advanced-guide/datagraph/schema-diagram.png)
 
 ## Validation Summary
 
-The Schema page validates the model when it loads and reports three kinds of finding.
+The Schema page validates the layer when it loads. Findings are listed above the **List** and **Diagram** views, as short labels such as `Customers.preferred_store_id → Stores.store_id (31%)`. Hover a finding to read the full message in a popover.
 
-| Finding | Meaning |
-|---------|---------|
-| **Structural issues** | The definition itself is invalid — for example an unknown referenced table or a duplicate column. |
-| **Low join match** | The relation is structurally valid, but the values on both sides barely overlap. |
-| **Invalid relation analysis** | The overlap could not be computed, usually because a Datasource could not be resolved or has no Live version. |
+| Finding | Meaning | Click to open |
+|---------|---------|---------------|
+| **Structural issues** | The definition itself is invalid — for example an unknown referenced table or a duplicate column. | — |
+| **Column type mismatch** | A column type differs from the Live Datasource field type. | The table's **Columns** tab |
+| **Low join match** | The relation is structurally valid, but the values on both sides barely overlap. | The join match analysis |
+| **Invalid or not measured relation** | The overlap could not be computed, usually because a Datasource could not be resolved or has no Live version. | The join match analysis |
 
-Fix structural issues first: relation analysis only runs once the definition is structurally valid.
+Fix structural issues first: relation analysis only runs once the definition is structurally valid. Read-only users see the findings, but they do not link to the table configuration.
 
 ## Join Match
 
@@ -45,22 +58,20 @@ For each relation column pair, the Datagraph counts the distinct values on both 
 | **Distinct values (from)** | Distinct values in the source column. |
 | **Distinct values (to)** | Distinct values in the referenced column. |
 
-Relations are then grouped, and the **Relations** tab can be filtered accordingly.
-
-| Filter | Selection |
+| Status | Selection |
 |--------|-----------|
-| **All** | Every relation. |
 | **Good** | Match percentage of 50% or above. |
 | **Weak** | Match percentage below 50%. |
-| **Invalid** | Relations whose analysis returned an error. |
-
-<Info>
-  A match percentage of `—` means the analysis could not run. Check that both Datasources have a Live version, then reload the Schema page.
-</Info>
+| **Invalid** | The analysis returned an error. |
+| **Not measured** / **Match unavailable** | The analysis did not run for this relation. Hover the badge for the reason. |
 
 ## Inspecting a Join
 
-Click **Inspect join match** on a relation to open the **Join match analysis** dialog — *How well the join keys overlap between the two datasources*. It reports the status (**Good**, **Weak**, **Invalid**, or **Unavailable**), the **Table**, **Column**, and **Datasource ID** on the **From** and **To** sides, and the join metrics above.
+Click a relation badge or a relation finding to open the **Join match analysis** dialog — *How well the join keys overlap between the two datasources*. It reports the status, the **Table**, **Column**, and **Datasource ID** on the **From** and **To** sides, and the join metrics above.
+
+Click **Open the table** to go to the table's **Relations** tab in **Configuration**.
+
+![Join match analysis dialog for Customers.preferred_store_id to Stores.store_id, with a Weak 31% status, the join metrics, and the Open the table button](/images/advanced-guide/datagraph/schema-join-match-analysis.png)
 
 ### Reading a Weak Result
 
@@ -78,7 +89,7 @@ That is expected: only a small share of the catalogue has ever been bought. A we
 
 <CardGroup cols={2}>
   <Card title="Schema" icon="table-columns" href="/advanced-guide/datahub/datagraph/schema">
-    Edit the model and switch between its table editor and exploration tabs.
+    Edit a Team schema and understand inheritance.
   </Card>
   <Card title="Objects" icon="code" href="/advanced-guide/datahub/datagraph/entities">
     Query the validated model.

@@ -1,33 +1,184 @@
 ---
 title: 'Datagraph Schema'
-description: 'Define the Datagraph tables, columns, and relations, then publish the model'
+description: 'Define Datagraph tables, columns, and relations per Team, understand how child Teams inherit them, then publish the model'
 ---
 
 ## Overview
 
-The **Schema** page — *Design and manage your data model schema* — is where the Datagraph model is built. Open **DataHub → Datagraph → Schema**. One Datagraph Schema exists per account, with a Draft and a Published version.
+The **Schema** page — *Design and manage your data model schema* — is where the Datagraph model is built. Open **DataHub → Datagraph → Schema**.
+
+The model is built per [Team](/product-guide/account/teams). Each Team can have one Datagraph Schema of its own, called its layer. A Team's layer only holds what that Team adds: the tables it inherits from its parent Teams are not copied into it.
+
+The schema a Team actually uses, its **effective schema**, is its own layer stacked on the layers of its parent Teams. Each layer has its own Draft and Published versions.
 
 ## Before You Begin
 
-- The Datasources you want to model must already exist in the [DataHub](/product-guide/datahub/overview).
+- The Datasources you want to model must already exist in the [DataHub](/product-guide/datahub/overview), and they must be reachable from the Teams that get the table.
 - Column names and types are read from the Datasource field mapping, so review the [field mapping](/advanced-guide/datahub/field-mapping) first.
+- Review your [Team hierarchy](/product-guide/account/teams#team-hierarchy): it decides which Teams inherit each table.
 - Publishing requires the update permission on **Datagraph Schema**.
 
-## Editor Layout
+## How Team Schemas Are Inherited
 
-The **Visual** tab edits tables, columns, and relations. Its **JSON** toggle switches the editor view. Use **Save** to store the Draft and **PUBLISH** to publish it.
+A Team inherits the layers of all its ancestors: its parent Teams, their parents, and so on up to the top of the hierarchy. Inheritance is additive.
 
-The **Diagram**, **Relations**, and **Datasources** tabs explore the model. The Diagram view includes zoom controls, while Relations shows join analysis.
+| A child Team can | A child Team cannot |
+|------------------|---------------------|
+| Add a table that no parent declares. | Remove a table inherited from a parent. |
+| Extend an inherited table with new columns. | Remove an inherited column. |
+| Add relations to an inherited table. | Change the type of an inherited column. |
+
+Inheritance stops at a Team that has [**Exclude from ancestor inheritance**](/product-guide/account/teams#exclude-from-ancestor-inheritance) enabled. That Team only uses its own layer, and its children inherit from it as usual.
+
+### Worked Example
+
+A retailer has the following Team hierarchy. Four Teams have a layer of their own.
+
+| Team | Parent | Own layer |
+|------|--------|-----------|
+| **Global** | — | `Customers`, `Products`, `Purchases` |
+| **Europe** | Global | `Stores`, plus `loyalty_tier` and `preferred_store_id` on `Customers` |
+| **France** | Europe | `Promotions France` |
+| **Germany** | Europe | None |
+| **Outlet** | Europe, with **Exclude from ancestor inheritance** | `Products`, `Outlet stock` |
+| **Americas** | Global | None |
+
+The diagram shows which layers each Team stacks. Solid arrows are the Team hierarchy, dotted arrows show where each layer applies.
+
+```mermaid
+flowchart TD
+  Global["Global<br/>Customers · Products · Purchases"]
+  Europe["Europe<br/>+ Stores<br/>+ Customers.loyalty_tier"]
+  France["France<br/>+ Promotions France"]
+  Germany["Germany<br/>no layer of its own"]
+  Outlet["Outlet<br/>Products · Outlet stock<br/>excluded from ancestor inheritance"]
+  Americas["Americas<br/>no layer of its own"]
+
+  Global --> Europe
+  Global --> Americas
+  Europe --> France
+  Europe --> Germany
+  Europe -.-x|inheritance stops| Outlet
+```
+
+Each Team therefore resolves to the following effective schema.
+
+| Team | Layers used | Tables in its effective schema |
+|------|-------------|-------------------------------|
+| **Global** | Global | `Customers`, `Products`, `Purchases` |
+| **Europe** | Global + Europe | `Customers` with `loyalty_tier`, `Products`, `Purchases`, `Stores` |
+| **France** | Global + Europe + France | Everything in Europe, plus `Promotions France` |
+| **Germany** | Global + Europe | The same tables as Europe |
+| **Outlet** | Outlet | `Products`, `Outlet stock` |
+| **Americas** | Global | The same tables as Global |
+
+```mermaid
+flowchart LR
+  G["Global layer<br/>Customers: customer_id, email_sha256, country, signup_date<br/>Products · Purchases"]
+  E["Europe layer<br/>Customers: + loyalty_tier, + preferred_store_id<br/>Stores"]
+  F["France layer<br/>Promotions France"]
+  R["France effective schema<br/>Customers: 6 columns<br/>Products · Purchases · Stores · Promotions France"]
+
+  G --> R
+  E --> R
+  F --> R
+```
+
+<Info>
+  Germany and Americas have no layer of their own, but they still have an effective schema: the one of their closest ancestors. A layer is only created for a Team when a table is added to it.
+</Info>
+
+### Objects and Object Families
+
+An [Object](/advanced-guide/datahub/datagraph/entities) is not attached to a layer. It belongs to one or more Teams, and it must be valid against the effective schema of **each** of its Teams.
+
+| Object Teams | Result |
+|--------------|--------|
+| France | Can join `Promotions France` to `Products`. |
+| France and Germany | Rejected if it reads `Promotions France`: Germany does not have that table. |
+| Outlet | Can read `Outlet stock`, but not `Customers`: Outlet does not inherit Global. |
+
+An Object Family has no schema of its own. Its member Objects can come from different Teams, and therefore from different layers.
+
+## Choosing a Team
+
+The Team picker sits at the top of the page, next to the view control. It shows the Team's full path, for example `Global / Europe / France`. Open it to browse the hierarchy or search for a Team. The selected Team is kept in the page address, so you can share the link.
+
+![Team picker open on the Schema page, showing the Global, Europe, France, Germany, Outlet, and Americas Team hierarchy](/images/advanced-guide/datagraph/schema-team-picker.png)
+
+The table list on the left shows the Team's effective schema:
+
+- The Team's own tables come first.
+- Tables from parent layers follow, under **Inherited from parent teams**.
+- Under each table name, the list shows the topmost Teams whose layer declares it.
+
+![Schema page for the France Team: its own Promotions France table is selected with its Teams field, and Customers, Products, Purchases, and Stores are listed under Inherited from parent teams](/images/advanced-guide/datagraph/schema-team-own-table.png)
+
+In this example, `Products` shows **Global, Outlet**: Outlet declares it again because it does not inherit from Global.
+
+![Schema page for the Outlet Team, listing only its own Products and Outlet stock tables](/images/advanced-guide/datagraph/schema-team-excluded.png)
+
+A Team with no layer of its own, such as Germany, only lists inherited tables. Its status shows **Draft** until a table is added to it.
+
+![Schema page for the Germany Team, with only inherited tables and no table selected](/images/advanced-guide/datagraph/schema-team-no-layer.png)
+
+### Inherited Tables
+
+An inherited table opens read-only. The notice at the top names the layers it comes from, and the column list shows the merged columns of every layer.
+
+To add columns or relations for the selected Team only, click **Extend in this team**. The table is copied into the Team's layer, and the inherited columns stay locked.
+
+![Inherited Customers table on the France Team, read-only, with the Inherited from Global, Europe notice and the Extend in this team button](/images/advanced-guide/datagraph/schema-inherited-table.png)
+
+## Views
+
+The view control sits right after the Team picker. Which views are available depends on the user's role.
+
+| Role | Views | Control |
+|------|-------|---------|
+| Read only | **List** | Hidden: the page always opens on List. |
+| Read and write | **Configuration**, **List** | A button: **Switch to read mode** opens List, **Switch to configuration mode** goes back. |
+| Tech admin | **Configuration**, **JSON**, **Diagram**, **List** | A select. |
+
+**Configuration** is the table editor. **JSON** shows the layer definition. **Diagram** and **List** explore the model and its relations: see [Schema views](/advanced-guide/datahub/datagraph/explorer).
+
+Use **Save** to store the Draft of the selected Team's layer and **PUBLISH** to publish it.
 
 ## Adding a Table
 
-1. Click **Add table**.
-2. Select the Datasource in the **Datasource** field. The table name always matches the selected Datasource.
-3. Optionally fill the **Description** to document what the table holds.
-4. Add columns on the **Columns** tab, then relations on the **Relations** tab.
-5. Click **Save** to store the Draft.
+1. Select the Team in the Team picker.
+2. Click **Add table**.
+3. Select the Datasource in the **Datasource** field. The table name always matches the selected Datasource.
+4. In **Teams**, keep the selected Team or pick other ones. Only the Team selected in the picker is preselected.
+5. Click **Add**, then add columns on the **Columns** tab and relations on the **Relations** tab.
+6. Click **Save** to store the Draft.
 
-Removing a table uses **Delete table** and asks for confirmation.
+![Add table dialog with the Datasource field and the Teams field preset to France](/images/advanced-guide/datagraph/schema-add-table.png)
+
+Each selected Team gets the table in its own layer. A Team with no layer gets one, stacked on the layers it inherits from its parent Teams.
+
+<Tip>
+  Pick the highest Team that needs the table. Its child Teams inherit it, except those with **Exclude from ancestor inheritance** enabled. In the example, adding `Stores` to Europe gives it to France and Germany, but not to Outlet.
+</Tip>
+
+The table goes into the Draft of each selected layer. The selected Team's layer is saved with **Save**. The layers of other selected Teams are saved straight away, and still need publishing.
+
+## Changing the Teams of a Table
+
+The **Teams** field, under **Datasource** in the table form, lists the Teams whose layer declares the table.
+
+| Change | Effect |
+|--------|--------|
+| Add a Team | The table is added to that Team's layer, which is created if needed. |
+| Remove a Team | The table is removed from that Team's layer. |
+
+A layer can be shared by several Teams, as when an account starts with a single schema for all its Teams. Removing one of them removes the table for every Team on that layer. A **Remove the table from shared schemas** confirmation lists those Teams first.
+
+Removing a Team also removes the table from the layers of its child Teams, unless a child still inherits the table from another Team you kept.
+
+<Warning>
+  A Team change on another Team's layer is saved immediately, without **Save**. Check the confirmation before you remove a Team from a shared layer.
+</Warning>
 
 ## Columns
 
@@ -47,6 +198,8 @@ Click **Add column** on the **Columns** tab. A column always mirrors a Datasourc
 
 Optionally, a column can declare a default value. The default must match the column type: a number for a `number` column, a boolean for a `boolean` column, a string for a `string` column.
 
+On an extended table, the inherited columns stay in the parent layer and cannot be edited. Add new columns only.
+
 ## Relations
 
 Relations are the links the Datagraph joins on. Click **Add relation** on the **Relations** tab.
@@ -58,7 +211,9 @@ Relations are the links the Datagraph joins on. Click **Add relation** on the **
 | **References → Table** | The referenced table. Select it before choosing its columns. |
 | **References → Columns** | The columns in the referenced table, in the same order as the local columns. |
 
-Both sides must list the same number of columns, and every referenced column must exist.
+Both sides must list the same number of columns, and every referenced column must exist. A relation can reference a table inherited from a parent layer.
+
+Each relation shows a short status badge, such as **Weak**, **Not measured**, or **Match unavailable**. Hover the badge to read the details in a popover.
 
 ### Worked Example
 
@@ -73,40 +228,49 @@ With that relation in place, an Object can join purchases to the catalogue and r
 
 ## Validation Errors
 
-Saving validates the whole model. The following definitions are rejected:
+Saving validates the layer and the effective schema of every Team that uses it. The following definitions are rejected:
 
 | Error | Cause |
 |-------|-------|
-| Duplicate table | Two tables point at the same Datasource. |
+| Duplicate table | Two tables point at the same Datasource in the same layer. |
 | Duplicate column | Two columns in a table share a name, or a virtual column reuses a real column name. |
 | Unknown column | A relation, unique key, or index references a column that does not exist. |
-| Unknown referenced table | A relation points at a table that is not in the model. |
+| Unknown referenced table | A relation points at a table that is not in the Team's effective schema. |
 | Column count mismatch | A relation lists a different number of local and referenced columns. |
 | Invalid default | A column default does not match the column type. |
+| Inherited column redefined | A layer declares again a column it inherits from a parent layer, for example with another type. |
+| Unreachable Datasource | A Team of the layer cannot reach the Datasource of one of its tables. |
+| One schema per Team | The Team already has a layer. Edit that layer instead. |
 
 ## Publishing
 
-Click **PUBLISH** to promote the Draft. The confirmation dialog states that the Draft version will be published. After publishing:
+Click **PUBLISH** to promote the Draft of the selected Team's layer. The confirmation dialog states that the Draft version will be published. After publishing:
 
 - The previous Published version becomes **Inactive**.
 - A new Draft copy of the Live definition is created, so editing can continue.
 - Object output columns are recomputed against the new Published model.
 
+Publishing a parent layer changes the effective schema of every child Team that inherits it.
+
 <Info>
-  Structural validity is not the same as data quality. A model can be perfectly valid and still contain relations whose values barely overlap. Check join match in the **Relations** tab before publishing.
+  Structural validity is not the same as data quality. A model can be perfectly valid and still contain relations whose values barely overlap. Check join match in the **List** view before publishing.
 </Info>
+
+<Warning>
+  A change that breaks a Live Object of any Team using the layer is rejected. Prepare a schema migration instead.
+</Warning>
 
 ## What's Next?
 
 <CardGroup cols={2}>
   <Card title="Schema views" icon="diagram-project" href="/advanced-guide/datahub/datagraph/explorer">
-    Inspect the Diagram, Relations, and Datasources tabs.
+    Inspect the Diagram and List views and their join analysis.
   </Card>
   <Card title="Objects" icon="code" href="/advanced-guide/datahub/datagraph/entities">
     Query the model and expose the results to Workflows.
   </Card>
-  <Card title="Field Mapping" icon="arrows-left-right" href="/advanced-guide/datahub/field-mapping">
-    Review how raw Datasource fields become typed fields.
+  <Card title="Teams" icon="users" href="/product-guide/account/teams">
+    Organise the Team hierarchy that drives inheritance.
   </Card>
   <Card title="Datagraph Schema API" icon="terminal" href="/developer-docs/guides/datagraph-schema-api">
     Automate schema updates and validation.

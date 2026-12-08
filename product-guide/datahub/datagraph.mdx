@@ -25,7 +25,7 @@ Open **DataHub** in the sidebar, then choose **Datagraph**. Use these pages to e
 
 | Page | What it is for |
 |------|----------------|
-| **Schema** | Edit the model in **Visual** or explore it in **Diagram**, **Relations**, and **Datasources**. |
+| **Schema** | Pick a Team, then edit its model in **Configuration** or explore it in **List**. |
 | **Objects** | Reusable data results built on the model, ready to use in Workflows. |
 | **Object families** | Sets of Objects with the same output fields, so a Workflow can use different members. |
 
@@ -33,40 +33,50 @@ On **Objects**, choose **CREATE OBJECT** to add an Object. The list shows **No o
 
 In **Object families**, select **Create family** to define shared output fields.
 
-On **Schema**, use **Visual** to edit tables. Select **Diagram**, **Relations**, or **Datasources** to explore the model.
+## Teams on the Schema Page
 
-![Schema page Visual view for a property listings model, showing five SeLoger tables and the selected users table's columns](/images/datahub/datagraph-seloger-schema.png)
+Each [Team](/product-guide/account/teams) (a group of users who share access) can have its own tables. A child Team gets every table of its parent Teams, and can add its own on top.
 
-The **Relations** tab shows the links between tables and the fields they use.
+For example, a **Global** Team holds customers and products. Its **Europe** child adds stores, and **France** adds French promotions. France then sees all of them.
 
-![Relations tab of the Datagraph Schema page, showing links from recommendations to users and listings](/images/datahub/datagraph-seloger-schema-relations.png)
+1. Open **DataHub → Datagraph → Schema**.
+2. Open the Team picker at the top of the page and choose your Team.
+3. Read the table list on the left. Your Team's own tables come first.
+4. Tables from parent Teams follow, under **Inherited from parent teams**.
+
+![Schema page for the France Team, with its own Promotions France table and the tables inherited from Global and Europe](/images/advanced-guide/datagraph/schema-team-own-table.png)
+
+<Tip>
+  Under each table name, you can see which Teams it was added to. Ask your data team if a table you need is missing for your Team.
+</Tip>
 
 ## Exploring the Schema
 
-The Schema page includes views for exploring the model and checking its links.
+The Schema page has views for exploring the model and checking its links. The views you see depend on your role.
 
-1. Open **DataHub → Datagraph → Schema**.
-2. Select the **Diagram** tab to see each Datasource as a box, with lines showing how they are linked.
-3. Drag the diagram to move around, and use the zoom buttons to get closer.
-4. Open the **Relations** tab to review each link one by one.
-5. Open the **Datasources** tab to list the Datasources used in the model, with their fields.
+| Your access | What you see |
+|-------------|--------------|
+| Read only | The **List** view only. |
+| Read and write | **Configuration** and **List**. Use **Switch to read mode** and **Switch to configuration mode** to move between them. |
+| Tech admin | **Configuration**, **JSON**, **Diagram**, and **List**, in a menu next to the Team picker. |
 
-![Diagram tab of the Datagraph Schema page, showing five linked property Datasources as boxes connected by lines](/images/datahub/datagraph-seloger-explorer.png)
+The **List** view shows one card per Datasource, with its fields and its links to other Datasources.
+
+![List view for the Europe Team, with the Customers and Stores cards and a 31% Join match badge on their link](/images/advanced-guide/datagraph/schema-list.png)
 
 <Info>
-  The **Diagram**, **Relations**, and **Datasources** tabs show the Draft version when one exists. Otherwise, they show the Published version.
+  The views show the Draft version when one exists. Otherwise, they show the Published version.
 </Info>
 
-On the **Relations** tab, each link shows a **Join match** percentage. It tells you how well the values on both sides overlap in your data.
+Each link shows a **Join match** percentage. It tells you how well the values on both sides overlap in your data.
 
-![Relations tab of the Datagraph Schema page, listing five links with their join match percentages](/images/datahub/datagraph-seloger-relations.png)
+| Badge | What it means |
+|-------|---------------|
+| **Good** | The values overlap well. |
+| **Weak** | The overlap is low — worth a look with your data team. |
+| **Invalid** | The link could not be checked at all. |
 
-| Filter | What it shows |
-|--------|---------------|
-| **All** | Every link in the model. |
-| **Good** | Links where the values overlap well. |
-| **Weak** | Links with a low overlap — worth a look with your data team. |
-| **Invalid** | Links that could not be checked at all. |
+Hover a badge or a warning to read its details. Click it to open the **Join match analysis**.
 
 <Warning>
   A weak or invalid link usually means the two Datasources do not share the same identifiers. Personalisation built on that link may return no result, so raise it with your data team before you use it in a Workflow.
@@ -139,8 +149,8 @@ See [Datagraph Object](/product-guide/workflows/data-nodes/datagraph) for the fu
   <Card title="Datagraph Deep Dive" icon="diagram-project" href="/advanced-guide/datahub/datagraph/overview">
     Understand the data model, versions, and Objects in detail.
   </Card>
-  <Card title="Schema tabs" icon="magnifying-glass-chart" href="/advanced-guide/datahub/datagraph/explorer">
-    Inspect the Diagram, Relations, and Datasources tabs on the Schema page.
+  <Card title="Schema views" icon="magnifying-glass-chart" href="/advanced-guide/datahub/datagraph/explorer">
+    Inspect the List and Diagram views on the Schema page.
   </Card>
   <Card title="Permissions" icon="lock" href="/product-guide/account/permissions">
     See who can view, edit, and publish Datagraph objects.

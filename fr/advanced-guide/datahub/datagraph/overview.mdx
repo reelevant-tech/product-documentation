@@ -13,7 +13,7 @@ Le Datagraph transforme des Datasources indépendantes en un modèle de données
 
 | Objet | Rôle |
 |-------|------|
-| **Datagraph Schema** | Le modèle de données : une table par Datasource, avec des colonnes typées et des relations entre les tables. |
+| **Datagraph Schema** | Le modèle de données : une table par Datasource, avec des colonnes typées et des relations entre les tables. Chaque Team peut avoir sa propre couche, empilée sur les couches de ses Teams parentes. |
 | **Objet Datagraph** | Une requête SQL nommée écrite sur ce modèle, avec des paramètres déclarés et des colonnes de sortie inférées. |
 
 Un Objet publié est utilisable avec le Data Node **Objet Datagraph** dans un Workflow : la logique est écrite une fois et réutilisée dans plusieurs Workflows.
@@ -41,14 +41,27 @@ Un Datagraph Schema est une liste de tables. Chaque table porte les attributs su
 
 Le nom de la table correspond toujours à la Datasource sélectionnée, ce qui garde le modèle et le DataHub alignés. Les relations se comportent comme des clés étrangères : une liste de colonnes locales pointant vers le même nombre de colonnes d'une table référencée.
 
+## Teams et héritage
+
+Le Datagraph Schema est découpé par [Team](/fr/product-guide/account/teams). Une Team a au plus une couche, qui ne contient que les tables et colonnes qu'elle ajoute. Son schéma effectif est sa propre couche plus les couches de ses ancêtres, jusqu'à une Team exclue de l'héritage ascendant.
+
+| Ressource | Règle de Teams |
+|-----------|----------------|
+| Couche de **Datagraph Schema** | Au plus une par Team. Les Teams enfants peuvent ajouter des tables, des colonnes et des relations, jamais retirer ni retyper celles héritées. |
+| **Datagraph Object** | Nécessite au moins une Team. Doit être valide sur le schéma effectif de chacune de ses Teams. |
+| **Datagraph Object Family** | N'a pas de schéma. Ses Objets membres peuvent venir de couches différentes. |
+| **Workflow** et **Content** | Ne peuvent utiliser que les Objets et familles d'objets accessibles depuis leurs propres Teams. |
+
+Voir [Schema](/fr/advanced-guide/datahub/datagraph/schema) pour un exemple détaillé et des diagrammes.
+
 ## Versions et publication
 
-Les deux objets suivent le même cycle de vie.
+Les deux objets suivent le même cycle de vie. Pour le Datagraph Schema, chaque couche de Team a ses propres versions.
 
 | Statut | Signification |
 |--------|---------------|
 | **Draft** | La version modifiable. L'enregistrement ne met à jour que le Draft. |
-| **Published** / **Live** | La version utilisée par les Workflows et pour l'analyse dans l'onglet **Relations**. |
+| **Published** / **Live** | La version utilisée par les Workflows et pour l'analyse des jointures. |
 | **Inactive** | Une version publiée précédemment, conservée pour l'historique. |
 
 La publication promeut le Draft en Live, marque la version Live précédente comme Inactive, puis crée une nouvelle copie Draft de la définition Live. Vous disposez donc toujours d'un Draft de travail, et publier ne vous laisse jamais sans version modifiable.
@@ -65,10 +78,10 @@ L'accès est contrôlé par deux permissions distinctes, toutes deux au périmè
 
 <CardGroup cols={2}>
   <Card title="Schema" icon="table-columns" href="/fr/advanced-guide/datahub/datagraph/schema">
-    Définissez les tables, les colonnes et les relations.
+    Définissez les tables, les colonnes et les relations par Team.
   </Card>
   <Card title="Vues de Schema" icon="diagram-project" href="/fr/advanced-guide/datahub/datagraph/explorer">
-    Inspectez les onglets Diagram, Relations et Datasources de la page Schema.
+    Inspectez les vues List et Diagram de la page Schema.
   </Card>
   <Card title="Objets" icon="code" href="/fr/advanced-guide/datahub/datagraph/entities">
     Écrivez du SQL paramétré et publiez-le pour les Workflows.

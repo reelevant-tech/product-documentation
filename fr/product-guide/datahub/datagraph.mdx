@@ -25,7 +25,7 @@ Ouvrez **DataHub** dans la barre latérale, puis choisissez **Datagraph**. Utili
 
 | Page | À quoi elle sert |
 |------|------------------|
-| **Schema** | Modifiez le modèle dans **Visual** ou explorez-le dans **Diagram**, **Relations** et **Datasources**. |
+| **Schema** | Choisissez une Team, puis modifiez son modèle dans **Configuration** ou explorez-le dans **Liste**. |
 | **Objets** | Des résultats réutilisables construits sur le modèle, prêts à être utilisés dans les Workflows. |
 | **Familles d'objets** | Des Objets avec les mêmes champs de sortie, pour qu'un Workflow puisse utiliser différents membres. |
 
@@ -33,40 +33,50 @@ Dans **Objets**, choisissez **Créer un objet** pour ajouter un Objet. La liste 
 
 Dans **Familles d'objets**, choisissez **Créer une famille** pour définir les champs de sortie communs.
 
-Dans **Schema**, utilisez **Visual** pour modifier les tables. Choisissez **Diagram**, **Relations** ou **Datasources** pour explorer le modèle.
+## Les Teams sur la page Schema
 
-![Vue Visual de la page Schema avec un modèle immobilier, cinq tables SeLoger et les colonnes de la table utilisateurs sélectionnée](/images/datahub/datagraph-seloger-schema.png)
+Chaque [Team](/fr/product-guide/account/teams) (un groupe d'utilisateurs qui partagent des accès) peut avoir ses propres tables. Une Team enfant reçoit toutes les tables de ses Teams parentes, et peut ajouter les siennes.
 
-L'onglet **Relations** présente les liens entre tables et les champs utilisés.
+Par exemple, une Team **Global** contient les clients et les produits. Son enfant **Europe** ajoute les magasins, et **France** ajoute les promotions françaises. France voit alors toutes ces tables.
 
-![Onglet Relations de la page Schema du Datagraph, montrant les liens des recommandations vers les utilisateurs et les annonces](/images/datahub/datagraph-seloger-schema-relations.png)
+1. Ouvrez **DataHub → Datagraph → Schema**.
+2. Ouvrez le sélecteur de Team en haut de la page et choisissez votre Team.
+3. Lisez la liste des tables à gauche. Les tables propres à votre Team apparaissent en premier.
+4. Les tables des Teams parentes suivent, sous **Héritées des équipes parentes**.
+
+![Page Schema de la Team France, avec sa table Promotions France et les tables héritées de Global et Europe](/images/advanced-guide/datagraph/schema-team-own-table.png)
+
+<Tip>
+  Sous chaque nom de table, vous voyez à quelles Teams elle a été ajoutée. Contactez votre équipe data si une table dont vous avez besoin manque pour votre Team.
+</Tip>
 
 ## Explorer le modèle
 
-La page Schema propose plusieurs vues pour explorer le modèle et vérifier ses liens.
+La page Schema propose des vues pour explorer le modèle et vérifier ses liens. Les vues affichées dépendent de votre rôle.
 
-1. Ouvrez **DataHub → Datagraph → Schema**.
-2. Choisissez l'onglet **Diagram** pour voir les Datasources sous forme de blocs reliés.
-3. Faites glisser le diagramme pour vous déplacer, et utilisez les boutons de zoom pour vous rapprocher.
-4. Ouvrez l'onglet **Relations** pour examiner chaque lien un par un.
-5. Ouvrez l'onglet **Datasources** pour lister les Datasources utilisées dans le modèle, avec leurs champs.
+| Votre accès | Ce que vous voyez |
+|-------------|-------------------|
+| Lecture seule | La vue **Liste** uniquement. |
+| Lecture et écriture | **Configuration** et **Liste**. Utilisez **Passer en mode lecture** et **Passer en mode configuration** pour basculer. |
+| Tech admin | **Configuration**, **JSON**, **Diagramme** et **Liste**, dans un menu à côté du sélecteur de Team. |
 
-![Onglet Diagram de la page Schema du Datagraph, avec cinq Datasources immobilières liées sous forme de blocs reliés](/images/datahub/datagraph-seloger-explorer.png)
+La vue **Liste** affiche une carte par Datasource, avec ses champs et ses liens vers d'autres Datasources.
+
+![Vue Liste de la Team Europe, avec les cartes Customers et Stores et un badge Join match à 31 % sur leur lien](/images/advanced-guide/datagraph/schema-list.png)
 
 <Info>
-  Les onglets **Diagram**, **Relations** et **Datasources** affichent le Draft s'il existe. Sinon, ils affichent la version Published.
+  Les vues affichent le Draft s'il existe. Sinon, elles affichent la version Published.
 </Info>
 
-Sur l'onglet **Relations**, chaque lien affiche un pourcentage **Join match**. Il indique le recoupement des valeurs des deux côtés dans vos données.
+Chaque lien affiche un pourcentage **Join match**. Il indique le recoupement des valeurs des deux côtés dans vos données.
 
-![Onglet Relations de la page Schema du Datagraph, listant cinq liens avec leur pourcentage de join match](/images/datahub/datagraph-seloger-relations.png)
+| Badge | Ce qu'il signifie |
+|-------|-------------------|
+| **Bonne** | Les valeurs se recoupent bien. |
+| **Faible** | Le recoupement est faible — à examiner avec votre équipe data. |
+| **Invalide** | Le lien n'a pas pu être vérifié du tout. |
 
-| Filtre | Ce qu'il affiche |
-|--------|------------------|
-| **All** | Tous les liens du modèle. |
-| **Good** | Les liens dont les valeurs se recoupent bien. |
-| **Weak** | Les liens dont le recoupement est faible — à examiner avec votre équipe data. |
-| **Invalid** | Les liens qui n'ont pas pu être vérifiés du tout. |
+Survolez un badge ou un avertissement pour lire son détail. Cliquez dessus pour ouvrir l'**Analyse de correspondance de jointure**.
 
 <Warning>
   Un lien faible ou invalide signifie généralement que les deux Datasources ne partagent pas les mêmes identifiants. Une personnalisation construite sur ce lien peut ne rien retourner : signalez-le à votre équipe data avant de l'utiliser dans un Workflow.
@@ -140,7 +150,7 @@ Voir [Objet Datagraph](/fr/product-guide/workflows/data-nodes/datagraph) pour la
     Comprenez le modèle de données, les versions et les Objets en détail.
   </Card>
   <Card title="Vues de Schema" icon="magnifying-glass-chart" href="/fr/advanced-guide/datahub/datagraph/explorer">
-    Inspectez les onglets Diagram, Relations et Datasources de la page Schema.
+    Inspectez les vues List et Diagram de la page Schema.
   </Card>
   <Card title="Permissions" icon="lock" href="/fr/product-guide/account/permissions">
     Voyez qui peut consulter, modifier et publier les objets du Datagraph.
