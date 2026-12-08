@@ -55,6 +55,26 @@ Lorsqu'elle est disponible, la limite accepte de 1 à 200 lignes.
 
 Gardez une limite proche de ce que votre [Content](/fr/product-guide/contents/overview) affiche. Demander trois produits quand vous en affichez trois accélère votre Workflow.
 
+## Éviter les produits en double
+
+Lorsque plusieurs Nodes Objet Datagraph remplissent des emplacements produits l'un après l'autre, comme les blocs d'une newsletter, un même produit pourrait apparaître deux fois. Les exclusions l'évitent : un emplacement ignore les produits déjà affichés par les emplacements précédents.
+
+Seuls les Nodes Objet Datagraph précédents de la même Branche, dont l'Objet appartient à la même [famille d'objets](/fr/product-guide/datahub/datagraph) (un groupe d'Objets qui partagent les mêmes champs), comptent comme emplacements précédents. Un emplacement de recherche de magasins ne retire jamais de produits d'un emplacement de recommandation.
+
+Pour l'activer sur un Node :
+
+1. Ouvrez le Node Objet Datagraph de l'emplacement suivant.
+2. Activez **Exclure automatiquement les produits des emplacements précédents**.
+3. Cliquez sur **Confirmer**.
+
+![Exclusions automatiques activées dans le drawer Objet Datagraph, avec l'emplacement précédent Bestsellers sélectionné](/images/workflows/workflow-automatic-exclusions.png)
+
+Le Node tient ensuite la liste des emplacements précédents à jour pendant que vous modifiez le Workflow. Les administrateurs techniques peuvent aussi choisir des emplacements à la main dans **Exclure les produits des emplacements**, et ajouter des identifiants produit ou de référence fixes à toujours exclure.
+
+<Info>
+  L'interrupteur n'apparaît que si le feature flag **Objet Datagraph : exclusions automatiques** est activé dans les paramètres des Workflows → onglet **Features**. Votre équipe data doit aussi préparer l'Objet pour accepter les exclusions — voir [Exclusions](/fr/advanced-guide/workflows/data-nodes/datagraph#exclusions).
+</Info>
+
 ## Utiliser les données ensuite
 
 Les champs renvoyés par l'Objet deviennent disponibles pour les Nodes suivants, via le **Variable Picker**. Vous pouvez les utiliser dans votre Content, ou dans une [Condition](/fr/product-guide/workflows/logic-nodes/conditions) pour adapter ce que chaque personne voit.

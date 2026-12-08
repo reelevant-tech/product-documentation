@@ -119,7 +119,7 @@ The SDK caches successful responses to identical requests for the lifetime of th
 | `hints` | `boolean` | No | `true` | Preload the suggestions of each builder (compatible upstream Nodes, Content templates, option values) when it is created. Turn it off in scripts that already know the values they set |
 | `tolerateMissingResources` | `boolean` | No | `false` | Treat a deleted Datasource or Datagraph Object as unconfigured instead of throwing, so a Workflow that still references it can be loaded and repaired |
 | `autoRefreshBindings` | `boolean \| object` | No | `false` | Recompute the bindings of the Content Nodes affected by a change (debounced) |
-| `automaticExclusions` | `boolean` | No | `false` | Make every `datagraph-query` Node exclude the products already returned by earlier `datagraph-query` Nodes of its Branches |
+| `automaticExclusions` | `boolean` | No | `false` | Make every `datagraph-query` Node exclude the `product_id` and `reference_id` answers of the earlier `datagraph-query` Nodes of its Branches whose Object shares an Object Family (Entity Group) with its own, refreshed on each committed change. A Node's own `automaticExclusions` option overrides it |
 | `resolveResourceGroupAttributes` | `() => Promise<Record<string, string[]>>` | No | none | Returns the attributes of the Workflow's Teams (Resource Groups), used by `datagraph-query` option suggestions |
 | `nodesWhitelist` | `Set<string>` | No | none | Only build these Node ids in `use()`. The other Nodes stay in the definition but are not type checked |
 | `compute` | `ComputeOptions` | No | none | Run `analyze()` and Branch computation on a worker instead of the calling thread. Useful in browsers only |

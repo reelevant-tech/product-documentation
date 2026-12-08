@@ -128,6 +128,74 @@ flowchart TD
   F -->|"Non"| H["Conserver la valeur existante"]
 ```
 
+## Exclusions
+
+Lorsque plusieurs Nodes Objet Datagraph remplissent des emplacements produits successifs, comme les blocs d'une newsletter, un emplacement peut exclure les produits et références déjà renvoyés par les emplacements précédents. Aucun produit n'apparaît alors deux fois dans le même Content.
+
+### Avant de commencer
+
+Le Node transmet les exclusions à son Objet par deux paramètres. Déclarez-les dans l'Objet et utilisez-les dans son filtre SQL, sinon le Node n'a aucun paramètre où transmettre les exclusions et les ignore :
+
+| Paramètre de l'Objet | Reçoit |
+|----------------------|--------|
+| `excluded_product_ids` (`string[]`) | Les valeurs `product_id` des emplacements exclus, puis les identifiants produit statiques |
+| `excluded_reference_ids` (`string[]`) | Les valeurs `reference_id` des emplacements exclus, puis les identifiants de référence statiques |
+
+Voir [Paramètres](/fr/advanced-guide/datahub/datagraph/entities#paramètres) pour la garde qui garde un filtre `NOT IN` valide lorsque rien n'est exclu. Les exclusions s'ajoutent à la valeur que vous liez à ces paramètres dans **Paramètres de l'objet** ; elles ne la remplacent jamais.
+
+### Quels emplacements peuvent être exclus
+
+Un Node précédent est une source d'exclusion, ou emplacement, uniquement si les trois conditions sont remplies :
+
+| Condition | Détail |
+|-----------|--------|
+| Plus tôt sur la même Branche | Le Node s'exécute avant ce Node sur la Branche, en tant qu'ancêtre dans le Workflow. Les Nodes des Branches sœurs ne sont jamais des sources. |
+| Même [famille d'objets](/fr/advanced-guide/datahub/datagraph/entity-groups) | Son Objet appartient à au moins une famille d'objets à laquelle appartient aussi l'Objet de ce Node. |
+| Sortie produit | Il renvoie une colonne de sortie avec le [rôle de réponse](/fr/advanced-guide/datahub/datagraph/annotations#rôles-des-réponses) `product_id` ou `reference_id`. Les valeurs `product_id` alimentent `excluded_product_ids`, les valeurs `reference_id` alimentent `excluded_reference_ids`. |
+
+La règle de famille d'objets sépare les Objets sans rapport : un Objet de recherche de magasins ou de météo qui renvoie un `reference_id` ne retire jamais de produits d'un emplacement de recommandation produit.
+
+### Champs du drawer
+
+| Champ | Description |
+|-------|-------------|
+| **Exclure automatiquement les produits des emplacements précédents** | Sélectionne chaque emplacement éligible et tient la liste à jour. Visible lorsque **Objet Datagraph : exclusions automatiques** est activé dans les paramètres des Workflows → onglet **Features**, ou lorsque le Node l'utilise déjà. |
+| **Exclure les produits des emplacements** | Réservé aux administrateurs techniques. Choisit les emplacements éligibles à la main. Verrouillé tant que l'interrupteur automatique est activé, et désactivé lorsqu'aucun emplacement précédent n'est éligible. |
+| **Identifiants produit exclus** / **Identifiants de référence exclus** | Réservé aux administrateurs techniques. Identifiants statiques, saisis puis validés avec Entrée, toujours exclus. Ils sont conservés dans les deux modes. |
+
+Tous les champs sont désactivés tant qu'aucun Objet n'est sélectionné.
+
+![Partie Exclusions du drawer Objet Datagraph : le sélecteur d'emplacements ne propose que Bestsellers, l'emplacement précédent dont l'Objet partage la famille](/images/workflows/workflow-exclusion-sources.png)
+
+### Modes automatique et manuel
+
+- **Automatique :** chaque modification validée du Workflow réévalue les emplacements éligibles. Ajouter plus tôt un Node de la même famille d'objets l'ajoute aux exclusions ; le déplacer, le supprimer ou changer son Objet pour un Objet hors de la famille l'en retire.
+- **Manuel :** les emplacements choisis restent tels que configurés. Un emplacement qui n'est plus éligible est retiré des exclusions ; les autres emplacements et les identifiants statiques sont conservés.
+
+Désactiver l'interrupteur automatique conserve les emplacements qu'il avait sélectionnés, que vous pouvez ensuite ajuster à la main.
+
+![Exclusions automatiques activées : le sélecteur d'emplacements est verrouillé sur Bestsellers et l'identifiant produit statique SKU-1042 reste modifiable](/images/workflows/workflow-automatic-exclusions.png)
+
+### Exemple : emplacements produits d'une newsletter
+
+Un Workflow de newsletter enchaîne trois Nodes Objet Datagraph sur une Branche :
+
+| Emplacement | Objet | Famille d'objets | Colonne de sortie avec rôle de réponse |
+|-------------|-------|------------------|----------------------------------------|
+| 1 | `Bestsellers` | Product recommendations | `product_id` |
+| 2 | `Nearest stores` | Stores | `store_id` en `reference_id` |
+| 3 | `New arrivals` | Product recommendations | `product_id` |
+
+Avec les exclusions automatiques sur l'emplacement 3, **Exclure les produits des emplacements** ne propose et ne sélectionne que `Bestsellers`. `Nearest stores` est plus tôt sur la Branche et renvoie un `reference_id`, mais son Objet n'appartient pas à la famille Product recommendations. À l'exécution, `New arrivals` reçoit dans `excluded_product_ids` les valeurs `product_id` renvoyées par `Bestsellers`, plus l'identifiant statique `SKU-1042`.
+
+```mermaid
+flowchart LR
+  A["Emplacement 1 · Bestsellers<br/>Product recommendations"] --> B["Emplacement 2 · Nearest stores<br/>Stores"]
+  B --> C["Emplacement 3 · New arrivals<br/>Product recommendations"]
+  A -. "product_id → excluded_product_ids" .-> C
+  B -. "autre famille d'objets : pas une source" .-x C
+```
+
 ## Sortie
 
 Le Node renvoie une liste de lignes. Chaque ligne contient les colonnes de sortie inférées par l'Objet, avec des valeurs texte, numériques ou vides.

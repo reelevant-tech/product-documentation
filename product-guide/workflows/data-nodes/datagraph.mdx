@@ -55,6 +55,26 @@ Only tech admins can enable this flag. When available, the limit accepts between
 
 Keep the limit close to what your [Content](/product-guide/contents/overview) displays. Requesting three products when you show three keeps your Workflow fast.
 
+## Avoiding Repeated Products
+
+When several Datagraph Object Nodes fill product slots one after the other, such as the blocks of a newsletter, the same product could show up twice. Exclusions stop that: a slot skips the products already shown by earlier slots.
+
+Only earlier Datagraph Object Nodes on the same Branch whose Object is in the same [Object Family](/product-guide/datahub/datagraph) (a group of Objects that share the same fields) count as earlier slots. A store finder slot never removes products from a recommendation slot.
+
+To turn it on for a Node:
+
+1. Open the Datagraph Object Node of the later slot.
+2. Switch on **Exclude products from earlier slots automatically**.
+3. Click **Confirm**.
+
+![Automatic exclusions switched on in the Datagraph Object drawer, with the earlier Bestsellers slot selected](/images/workflows/workflow-automatic-exclusions.png)
+
+The Node then keeps the list of earlier slots up to date as you edit the Workflow. Tech admins can also pick slots by hand in **Exclude products from slots**, and add fixed product or reference IDs to always exclude.
+
+<Info>
+  The switch appears only when the **Datagraph Object: automatic exclusions** feature flag is enabled in the Workflows settings → **Features** tab. Your data team must also prepare the Object to accept exclusions — see [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions).
+</Info>
+
 ## Using the Data Downstream
 
 The fields returned by the Object become available to the Nodes that follow, through the **Variable Picker**. You can use them in your Content, or in a [Condition](/product-guide/workflows/logic-nodes/conditions) to change what each person sees.
