@@ -159,7 +159,7 @@ La règle de famille d'objets sépare les Objets sans rapport : un Objet de rech
 
 | Champ | Description |
 |-------|-------------|
-| **Exclure automatiquement les produits des emplacements précédents** | Sélectionne chaque emplacement éligible et tient la liste à jour. Visible lorsque **Objet Datagraph : exclusions automatiques** est activé dans les paramètres des Workflows → onglet **Features**, ou lorsque le Node l'utilise déjà. |
+| **Exclure automatiquement les produits des emplacements précédents** | Activé par défaut. Sélectionne chaque emplacement éligible et tient la liste à jour. Désactiver **Objet Datagraph : exclusions automatiques** dans les paramètres des Workflows → onglet **Features** masque l'interrupteur et laisse les Nodes en mode manuel, sauf ceux déjà activés. |
 | **Exclure les produits des emplacements** | Réservé aux administrateurs techniques. Choisit les emplacements éligibles à la main. Verrouillé tant que l'interrupteur automatique est activé, et désactivé lorsqu'aucun emplacement précédent n'est éligible. |
 | **Identifiants produit exclus** / **Identifiants de référence exclus** | Réservé aux administrateurs techniques. Identifiants statiques, saisis puis validés avec Entrée, toujours exclus. Ils sont conservés dans les deux modes. |
 
@@ -169,10 +169,14 @@ Tous les champs sont désactivés tant qu'aucun Objet n'est sélectionné.
 
 ### Modes automatique et manuel
 
-- **Automatique :** chaque modification validée du Workflow réévalue les emplacements éligibles. Ajouter plus tôt un Node de la même famille d'objets l'ajoute aux exclusions ; le déplacer, le supprimer ou changer son Objet pour un Objet hors de la famille l'en retire.
+- **Automatique (par défaut) :** chaque modification validée du Workflow réévalue les emplacements éligibles. Ajouter plus tôt un Node de la même famille d'objets l'ajoute aux exclusions ; le déplacer, le supprimer ou changer son Objet pour un Objet hors de la famille l'en retire.
 - **Manuel :** les emplacements choisis restent tels que configurés. Un emplacement qui n'est plus éligible est retiré des exclusions ; les autres emplacements et les identifiants statiques sont conservés.
 
-Désactiver l'interrupteur automatique conserve les emplacements qu'il avait sélectionnés, que vous pouvez ensuite ajuster à la main.
+Désactiver l'interrupteur automatique enregistre le Node en mode manuel et conserve les emplacements qu'il avait sélectionnés, que vous pouvez ensuite ajuster à la main. Le réactiver ramène le Node au comportement par défaut.
+
+<Info>
+  Un Workflow existant n'est pas réécrit à son ouverture : ses Nodes reçoivent leurs exclusions automatiques à la première modification validée du Workflow.
+</Info>
 
 ![Exclusions automatiques activées : le sélecteur d'emplacements est verrouillé sur Bestsellers et l'identifiant produit statique SKU-1042 reste modifiable](/images/workflows/workflow-automatic-exclusions.png)
 

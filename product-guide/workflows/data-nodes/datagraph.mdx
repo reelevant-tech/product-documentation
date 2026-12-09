@@ -61,18 +61,18 @@ When several Datagraph Object Nodes fill product slots one after the other, such
 
 Only earlier Datagraph Object Nodes on the same Branch whose Object is in the same [Object Family](/product-guide/datahub/datagraph) (a group of Objects that share the same fields) count as earlier slots. A store finder slot never removes products from a recommendation slot.
 
-To turn it on for a Node:
+This is on by default: **Exclude products from earlier slots automatically** is already switched on in each Datagraph Object Node. To let a slot show products again that earlier slots already show:
 
 1. Open the Datagraph Object Node of the later slot.
-2. Switch on **Exclude products from earlier slots automatically**.
+2. Switch off **Exclude products from earlier slots automatically**.
 3. Click **Confirm**.
 
 ![Automatic exclusions switched on in the Datagraph Object drawer, with the earlier Bestsellers slot selected](/images/workflows/workflow-automatic-exclusions.png)
 
-The Node then keeps the list of earlier slots up to date as you edit the Workflow. Tech admins can also pick slots by hand in **Exclude products from slots**, and add fixed product or reference IDs to always exclude.
+When the switch is on, the Node keeps the list of earlier slots up to date as you edit the Workflow. Tech admins can also pick slots by hand in **Exclude products from slots**, and add fixed product or reference IDs to always exclude.
 
 <Info>
-  The switch appears only when the **Datagraph Object: automatic exclusions** feature flag is enabled in the Workflows settings → **Features** tab. Your data team must also prepare the Object to accept exclusions — see [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions).
+  To turn this off for your whole account, switch off the **Datagraph Object: automatic exclusions** feature flag in the Workflows settings → **Features** tab. Your data team must also prepare the Object to accept exclusions — see [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions).
 </Info>
 
 ## Using the Data Downstream
