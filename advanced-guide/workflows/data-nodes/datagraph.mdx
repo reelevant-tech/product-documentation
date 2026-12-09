@@ -159,7 +159,7 @@ The Object Family rule keeps unrelated Objects apart: a store finder or a weathe
 
 | Field | Description |
 |-------|-------------|
-| **Exclude products from earlier slots automatically** | Selects every eligible slot and keeps the list up to date. Visible when **Datagraph Object: automatic exclusions** is enabled in the Workflows settings → **Features** tab, or when the Node already uses it. |
+| **Exclude products from earlier slots automatically** | On by default. Selects every eligible slot and keeps the list up to date. Turning **Datagraph Object: automatic exclusions** off in the Workflows settings → **Features** tab hides the switch and keeps Nodes in manual mode, except the Nodes already switched on. |
 | **Exclude products from slots** | Tech admins only. Picks eligible slots manually. Locked while the automatic switch is on, and disabled when no earlier slot is eligible. |
 | **Excluded product ids** / **Excluded reference ids** | Tech admins only. Static IDs, typed and confirmed with Enter, that are always excluded. They are kept in both modes. |
 
@@ -169,10 +169,14 @@ All fields are disabled until an Object is selected.
 
 ### Automatic and manual modes
 
-- **Automatic:** each committed change of the Workflow re-evaluates the eligible slots. Adding an earlier Node of the same Object Family adds it to the exclusions; moving or removing it, or changing its Object to one outside the Object Family, removes it.
+- **Automatic (default):** each committed change of the Workflow re-evaluates the eligible slots. Adding an earlier Node of the same Object Family adds it to the exclusions; moving or removing it, or changing its Object to one outside the Object Family, removes it.
 - **Manual:** the slots you picked stay as configured. A slot that stops being eligible is removed from the exclusions; the other slots and the static IDs are kept.
 
-Turning the automatic switch off keeps the slots it selected, which you can then adjust manually.
+Turning the automatic switch off saves the Node in manual mode and keeps the slots it selected, which you can then adjust manually. Turning it back on returns the Node to the default.
+
+<Info>
+  An existing Workflow is not rewritten when you open it: its Nodes get their automatic exclusions on the first committed change of the Workflow.
+</Info>
 
 ![Automatic exclusions enabled: the slot picker is locked on Bestsellers and the static product ID SKU-1042 stays editable](/images/workflows/workflow-automatic-exclusions.png)
 
