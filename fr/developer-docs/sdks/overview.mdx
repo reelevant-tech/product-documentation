@@ -61,18 +61,33 @@ Tous les SDK sont écrits en TypeScript et fournissent leurs déclarations de ty
 
 ## Installation
 
-Les SDK sont publiés sur GitHub Packages. Demandez un accès en lecture à votre contact Reelevant, puis faites pointer le scope `@reelevant-tech` vers le registry avec un token GitHub disposant du scope `read:packages` :
+Créez un [compte de service](/fr/product-guide/account/service-accounts) et récupérez son identifiant client et son secret client. Si vous avez déjà un compte de service actif, vous pouvez utiliser l’un de ses secrets actifs. Aucun accès à GitHub n’est nécessaire.
+
+Ajoutez ces lignes au fichier `.npmrc` de votre projet :
 
 ```ini .npmrc
-@reelevant-tech:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
+@reelevant-tech:registry=https://api.reelevant.com/v2/npm/
+//api.reelevant.com/v2/npm/:_auth=${NPM_REELEVANT_AUTH}
 ```
 
+Définissez `NPM_REELEVANT_AUTH` avec la valeur de `client_id:client_secret` encodée en base64. Récupérez `CLIENT_ID` et `CLIENT_SECRET` depuis votre environnement ou le coffre de secrets de votre CI, puis exécutez :
+
 ```bash
+export NPM_REELEVANT_AUTH="$(printf '%s:%s' "$CLIENT_ID" "$CLIENT_SECRET" | base64 | tr -d '\n')"
 npm install @reelevant-tech/workflows-sdk @reelevant-tech/data-sdk @reelevant-tech/content-sdk
 ```
 
-Chaque SDK attend les clients d'API générés qu'il appelle (`@reelevant-tech/*-openapi-client`) en peer dependencies. Installez les versions que votre gestionnaire de paquets signale comme manquantes, afin que votre code et le SDK partagent les mêmes instances de client.
+Le base64 ne chiffre pas les identifiants. Ne versionnez ni le secret client ni sa valeur encodée dans Git. Versionnez uniquement le fichier `.npmrc` qui référence la variable d’environnement. La révocation du secret ou la désactivation du compte de service coupe l’accès au registre avec ces identifiants.
+
+Le registre Reelevant fournit uniquement les packages suivants sous le scope `@reelevant-tech` :
+
+| Type | Packages |
+|---|---|
+| SDK | `@reelevant-tech/workflows-sdk`, `@reelevant-tech/data-sdk`, `@reelevant-tech/content-sdk`, `@reelevant-tech/analytics-sdk`, `@reelevant-tech/loop-sdk` |
+| Clients OpenAPI | `@reelevant-tech/contents-openapi-client`, `@reelevant-tech/datasources-openapi-client`, `@reelevant-tech/datasources-query-openapi-client`, `@reelevant-tech/entity-manager-openapi-client`, `@reelevant-tech/intelligence-openapi-client`, `@reelevant-tech/loop-openapi-client`, `@reelevant-tech/statistics-openapi-client`, `@reelevant-tech/workflows-openapi-client` |
+| Packages de support | `@reelevant-tech/openapi-client-utils`, `@reelevant-tech/transformations`, `@reelevant-tech/workflow-types`, `@reelevant-tech/conditions`, `@reelevant-tech/konva` |
+
+Si npm signale des dépendances homologues manquantes, installez les versions demandées des clients OpenAPI de la liste.
 
 ## Authentification
 
