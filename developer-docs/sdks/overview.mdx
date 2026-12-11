@@ -61,18 +61,33 @@ All SDKs are written in TypeScript and ship their type declarations. The declara
 
 ## Installation
 
-The SDKs are published on GitHub Packages. Ask your Reelevant contact for read access, then point the `@reelevant-tech` scope to the registry with a GitHub token that has the `read:packages` scope:
+Create a [service account](/product-guide/account/service-accounts) and obtain its client ID and client secret. If you already have an active service account, you can use one of its active secrets. No GitHub access is required.
+
+Add this to your project's `.npmrc`:
 
 ```ini .npmrc
-@reelevant-tech:registry=https://npm.pkg.github.com
-//npm.pkg.github.com/:_authToken=${GITHUB_PACKAGES_TOKEN}
+@reelevant-tech:registry=https://api.reelevant.com/v2/npm/
+//api.reelevant.com/v2/npm/:_auth=${NPM_REELEVANT_AUTH}
 ```
 
+Set `NPM_REELEVANT_AUTH` to the base64 encoding of `client_id:client_secret`. Supply `CLIENT_ID` and `CLIENT_SECRET` from your environment or CI secret store, then run:
+
 ```bash
+export NPM_REELEVANT_AUTH="$(printf '%s:%s' "$CLIENT_ID" "$CLIENT_SECRET" | base64 | tr -d '\n')"
 npm install @reelevant-tech/workflows-sdk @reelevant-tech/data-sdk @reelevant-tech/content-sdk
 ```
 
-Each SDK expects the generated API clients it calls (`@reelevant-tech/*-openapi-client`) as peer dependencies. Install the versions your package manager reports as missing peers, so your code and the SDK share the same client instances.
+Base64 does not encrypt credentials. Keep the client secret and its base64 value out of Git; commit only the `.npmrc` with the environment variable reference. Revoking the secret or disabling the service account cuts off registry access for those credentials.
+
+The Reelevant registry serves only the following packages under `@reelevant-tech`:
+
+| Type | Packages |
+|---|---|
+| SDK | `@reelevant-tech/workflows-sdk`, `@reelevant-tech/data-sdk`, `@reelevant-tech/content-sdk`, `@reelevant-tech/analytics-sdk`, `@reelevant-tech/loop-sdk` |
+| OpenAPI clients | `@reelevant-tech/contents-openapi-client`, `@reelevant-tech/datasources-openapi-client`, `@reelevant-tech/datasources-query-openapi-client`, `@reelevant-tech/entity-manager-openapi-client`, `@reelevant-tech/intelligence-openapi-client`, `@reelevant-tech/loop-openapi-client`, `@reelevant-tech/statistics-openapi-client`, `@reelevant-tech/workflows-openapi-client` |
+| Supporting packages | `@reelevant-tech/openapi-client-utils`, `@reelevant-tech/transformations`, `@reelevant-tech/workflow-types`, `@reelevant-tech/conditions`, `@reelevant-tech/konva` |
+
+If npm reports missing peer dependencies, install the versions it requests of the listed OpenAPI clients.
 
 ## Authentication
 
