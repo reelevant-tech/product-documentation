@@ -30,11 +30,10 @@ No artificial-intelligence feature is part of the service: Reelevant does not tr
 
 | Layer | Standard |
 |-------|----------|
-| Data in transit | TLS 1.3 (minimum TLS 1.2) |
-| Data at rest | AES-256 disk encryption everywhere: full-volume encryption with TPM-sealed keys on servers, MDM-enforced disk encryption on workstations, native encryption on cloud storage |
-| Database encryption | Application-level encryption for sensitive fields; HTTPS for all database connections |
+| Public HTTPS ingress | The reverse proxy gateway terminates TLS. An automated certificate manager manages ingress certificates, and their private keys are encrypted at rest. |
+| Data at rest | TPM-backed disk encryption on configured server data volumes, MDM-enforced disk encryption on workstations, and AES-256 encryption for off-site backups of the primary database. |
 | Credentials | User passwords are never stored in clear text — hashed with bcrypt using a unique salt per password |
-| File transfer | Always over secure links (HTTPS, SFTP, or FTPS); PGP encryption can be added on top |
+| File transfer | Secure transfer options include HTTPS, SFTP and FTPS. PGP encryption can be added on top. |
 
 ### Data Residency
 
@@ -110,9 +109,8 @@ Minimum length, character requirements, expiry, password history and lockout thr
 ### Production Systems
 
 - Remote access restricted to authorised personnel; MFA required on all cloud and administrative consoles and on any remote access to production
-- **Dedicated bastion host for production access.** Reelevant administrators connect to production servers via SSH exclusively through the bastion. Production servers do not accept direct SSH connections from the internet.
+- **Dedicated bastion for production administration.** Privileged SSH access to the production fleet is restricted to the bastion during normal operations. Administrators use a dedicated WireGuard connection through the bastion to reach private management services.
 - **SSH key-based authentication only** for system-level access — password authentication and root login are disabled, and brute-force protection blocks repeated failed attempts
-- Production servers communicate over an **encrypted private network** that is not reachable from the internet; no RDP or remote desktop access is exposed
 - Terminated employees have access revoked within 24 hours, covering identity and device management as well as system-level SSH keys
 
 ## Vulnerability Management
@@ -144,18 +142,16 @@ All system patches are obtained from trusted sources and deployed at least month
 - **Device management** — all workstations are enrolled in a mobile device management (MDM) platform that enforces configuration policies, disk encryption, inventory and update cadence. Workstations are not joined to an Active Directory domain
 - **Endpoint detection and response** — next-generation endpoint protection with behavioural detection, automated response and remote isolation of a compromised device, deployed on every workstation
 - **Corporate identity** — accounts and application access are managed in Google Workspace with MFA enforced
-- **Servers** — an antivirus engine is installed on every production host with scheduled scans and centralised reporting of results
 - Acceptable use is governed by a published IT policy that applies to all staff
 
 ## Network & System Security
 
-- **Default-deny host firewalls** on every server. On the production fleet, only the client-facing ports of the ingress gateways, such as HTTPS and the FTP/SFTP file upload endpoints, are reachable from the internet; SSH and private-network ports are not
-- **Encrypted private network** between all servers, segmented per environment (production, staging, tooling) and not routable from the internet
+- **Default-deny host firewalls** restrict inbound access to the production fleet. The ingress gateway exposes the services needed for customer traffic.
+- **Private networking** separates production from non-production environments. Network traffic between application containers uses encrypted tunnels.
 - **Anti-DDoS** protection provided at network level by our hosting provider on all public endpoints
-- **In-house gateway** in front of the API and Runner validates and filters every inbound request (request schema validation, authentication and authorisation checks, restricted route exposure)
-- **No dedicated next-generation firewall / UTM appliance**: perimeter protection relies on the combination of the controls above (host firewalls, provider anti-DDoS, gateway validation, host-based intrusion detection)
+- **Ingress gateway** acts as a reverse proxy for the API and Runner, terminating public HTTPS and routing requests to the relevant services.
 - **DNSSEC** enabled on Reelevant domains
-- **Host-based intrusion detection and file integrity monitoring** on all servers, with alerts and firewall events shipped to centralised, access-controlled log storage
+- **Host protection** on the production workload fleet and its bastion combines scheduled malware scans, host-based intrusion detection and file integrity monitoring. Scan results, intrusion alerts and firewall events are sent to centralised, access-controlled log storage.
 - **Secrets management** — infrastructure secrets are stored encrypted at rest in an encrypted vault whose key is itself protected, and application secrets are injected at runtime; no secrets are kept in source code
 
 ## Email & Domain Security
@@ -181,10 +177,9 @@ Reelevant maintains a dedicated Incident Response Team (IRT) with defined roles 
 
 ## Business Continuity
 
-- **Multi-region active-active** failover architecture
-- **Daily full backups** of all production data, stored in secure remote locations
-- **180-day backup retention** with annual restore testing
-- **Recovery objectives** tested annually via tabletop exercises
+- **Multi-site hosting.** The production platform runs across OVHcloud data centres in Gravelines, Roubaix, Strasbourg and Paris, France.
+- **Primary database backups.** Scheduled off-site backups cover selected databases twice daily and are encrypted with AES-256.
+- **Stateless services.** These services are redeployed from infrastructure as code. Redeployment does not restore persistent data.
 
 ## Vendor Management
 
@@ -203,8 +198,6 @@ The following infrastructure vendors host customer data for Reelevant.
 | **OVHcloud** | Bare metal servers | France | Hosts the platform: application services, databases, and event processing |
 | **Google Cloud** | BigQuery | Belgium | Analytics warehouse used for event storage and reporting queries |
 
-Reelevant uses full-volume encryption to protect all customer data stored on OVHcloud servers. OVHcloud does not access customer data in plaintext.
-
 ### Subprocessor Details
 
 Legal entities as listed in the DPA:
@@ -218,13 +211,12 @@ Neither subprocessor accesses customer data remotely from outside the EU.
 
 ## Audit Logging
 
-- **In-product [audit log](/product-guide/account/audit-log)** — authentication, SSO, SCIM provisioning, and user, role and Team changes, readable by your own identity administrators
-- **Security logs centrally collected and retained for 1 year** in access-controlled storage, in line with the CNIL recommendation for log retention
+- **In-product [Audit Log](/product-guide/account/audit-log)** — authentication, SSO, SCIM provisioning, and user, role and Team changes, readable by your own identity administrators. Retention is configurable and defaults to 90 days.
+- **Internal infrastructure logs** are collected centrally in access-controlled storage and retained according to internal policy.
 - **Monitoring model** — centralised logging with automated alerting and an on-call engineering rotation; Reelevant does not operate a commercial SIEM nor a third-party 24/7 SOC
 - **Log forwarding to your SOC / SIEM** — available in beta; contact your account team
 - All admin actions logged with user attribution and timestamp
 - Authentication events (successful and failed) captured and monitored
-- File integrity monitoring and host-based intrusion detection deployed
 - Log data protected for confidentiality, integrity, and availability
 
 ## Reporting a Security Issue
