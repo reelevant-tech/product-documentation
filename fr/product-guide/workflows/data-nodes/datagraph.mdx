@@ -49,11 +49,21 @@ La courte description de chaque paramètre apparaît au-dessus de son champ. Sai
 
 ### Limite de résultats
 
-Par défaut, le champ **Limite de résultats** est masqué. Il apparaît uniquement si un administrateur technique active **Objet Datagraph : limite de résultats** dans les paramètres des Workflows → onglet **Fonctionnalités**.
+Par défaut, le nombre de lignes est calculé automatiquement pour que votre Workflow ne demande que les lignes dont il a besoin.
 
-Lorsqu'elle est disponible, la limite accepte de 1 à 200 lignes.
+| Utilisation des résultats | Lignes demandées |
+|---|---|
+| Éléments précis | Jusqu'au dernier élément utilisé. Si votre Content utilise les premier et troisième éléments, le Node demande trois lignes. |
+| Index automatique (un élément différent par Channel) | Une ligne par [Channel](/fr/glossary) qui mène au Node utilisant les résultats. |
+| Mappage automatique (le même champ pour chaque élément) | 20 lignes. |
+| Liste entière uniquement ou aucune liaison | 10 lignes. |
 
-Gardez une limite proche de ce que votre [Content](/fr/product-guide/contents/overview) affiche. Demander trois produits quand vous en affichez trois accélère votre Workflow.
+Si plusieurs usages se combinent, le Node retient le plus grand nombre calculé hors liste entière ; à défaut, il demande 10 lignes.
+
+Si vous définissez une **Limite de résultats** sur le Node, elle remplace le nombre calculé. Le champ reste masqué tant qu'un administrateur technique n'active pas **Objet Datagraph : limite de résultats** dans les paramètres des Workflows → **Fonctionnalités**.
+Utilisez une valeur de 1 à 200 lignes.
+
+L'Objet Datagraph n'a pas besoin de sa propre limite de lignes. S'il en définit une, elle plafonne le nombre total de résultats et ne peut pas dépasser 1 000 lignes.
 
 ## Éviter les produits en double
 

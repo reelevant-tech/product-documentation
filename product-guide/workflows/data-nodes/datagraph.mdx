@@ -49,11 +49,21 @@ Each parameter displays its short description above the input. Enter a fixed val
 
 ### Result limit
 
-By default, the **Result limit** control is hidden. It appears only when the **Datagraph Object: result limit** feature flag is enabled in the Workflows settings → **Features** tab.
+By default, the row count is calculated automatically so your Workflow requests only the rows it needs.
 
-Only tech admins can enable this flag. When available, the limit accepts between 1 and 200 rows.
+| How the results are used | Rows requested |
+|---|---|
+| Specific items | Up to the last item used. For example, using the first and third items requests three rows. |
+| Automatic index (a different item for each Channel) | One row per [Channel](/glossary) reaching the Node that uses the results. |
+| Automatic mapping (the same field from each item) | 20 rows. |
+| Whole list only, or no binding | 10 rows. |
 
-Keep the limit close to what your [Content](/product-guide/contents/overview) displays. Requesting three products when you show three keeps your Workflow fast.
+When uses overlap, the Node takes the highest count from specific items, automatic index or automatic mapping; 10 is only the fallback.
+
+If you set a **Result limit** on the Node, it overrides the automatic number. It is hidden unless a tech admin enables **Datagraph Object: result limit** under Workflows settings → **Features**.
+Use a value from 1 to 200 rows.
+
+The Datagraph Object does not need its own row limit. If it sets one, that limit caps the total results and cannot exceed 1,000 rows.
 
 ## Avoiding Repeated Products
 
