@@ -412,6 +412,7 @@
                 "pages": [
                   "developer-docs/sdks/overview",
                   "developer-docs/sdks/workflows-sdk",
+                  "developer-docs/sdks/workflow-code-dsl",
                   "developer-docs/sdks/data-sdk",
                   "developer-docs/sdks/content-sdk"
                 ]

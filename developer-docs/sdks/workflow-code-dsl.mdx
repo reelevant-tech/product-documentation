@@ -1,0 +1,136 @@
+---
+title: 'Workflow code DSL'
+description: 'Author Workflows for the MCP edit_workflow tool using the Workflows SDK code DSL.'
+---
+
+```typescript
+import { defineWorkflow } from '@reelevant-tech/workflows-sdk/codegen'
+
+export default defineWorkflow({
+  entrypoints: [{ type: 'email', format: 'content-image' }],
+  async run(ctx) {
+    const rows = await ctx.datasource.generic({
+      id: '68113282cc8a0001003581b7',
+      query: { and: [] },
+      group: { by: 'category', mode: 'aggregated' },
+    })
+
+    if (ctx.conditionExists(rows)) {
+      return ctx.content({
+        contents: [{ type: 'email', id: '68113282cc8a0001003581b8' }],
+      })
+    }
+
+    return ctx.empty()
+  },
+})
+```
+
+The MCP `edit_workflow` tool uses this TypeScript DSL to edit a Workflow. In the example, replace the Datasource and Content IDs with your own. The Datasource must expose a `category` field.
+
+## Transform types
+
+In a Transform, set each `transformations[].type` to a name from the Workflows SDK registry. A [transformation reference page](/advanced-guide/transformations/list) may have a different URL slug. Use `unique-rank`, not `array-unique-rank`, and `intersection`, not `array-intersection`.
+
+| Registry type |
+| --- |
+| `absolute` |
+| `add-to-date` |
+| `aes-decrypt` |
+| `aggregate-numbers` |
+| `array-get` |
+| `array-get-var` |
+| `case` |
+| `concat` |
+| `create-hash` |
+| `diff-dates` |
+| `divide` |
+| `extract` |
+| `format-currency` |
+| `format-currency-locale-currency-var` |
+| `format-currency-locale-var` |
+| `format-date` |
+| `format-date-locale-var` |
+| `format-number` |
+| `get-date-occurence` |
+| `intersection` |
+| `length` |
+| `lookup` |
+| `multiply` |
+| `pad` |
+| `parse-date` |
+| `parse-number` |
+| `percentage` |
+| `replace` |
+| `replace-var` |
+| `round` |
+| `split` |
+| `sub-to-date` |
+| `subtract` |
+| `sum` |
+| `template` |
+| `truncate` |
+| `unique` |
+| `unique-rank` |
+
+## Condition operators
+
+Pass these names to `operation` in an entry of `ctx.condition({ type, conditions })`. The operators available for a particular entry depend on its field type.
+
+| Authoring option | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `type` | `'and'` or `'or'` | Yes | None | Combine entries with AND or OR. |
+| `conditions` | Condition entries | Yes | None | Field checks for the Logic Node. |
+| `conditions[].field` | Field value or reference | Yes | None | Value to check. |
+| `conditions[].operation` | Operator name | Yes | None | One of the operators below. |
+| `conditions[].values` | Array of values or references | Yes | None | Values to compare against. The required number depends on the operator. |
+
+`$eq`, `$ne`, `$gt`, `$lt`, `$gte`, `$lte`, `$empty`, `$nempty`, `$contains`, `$notcontains`, `$rangefuture`, `$rangepast`, `$nrangefuture`, `$nrangepast`.
+
+For “is not empty”, use `operation: '$nempty'` with `values: []`. It checks that the field is not null, missing, or an empty string.
+
+To check whether the current Datasource row exists, use `ctx.conditionExists(rows)` as shown above. `rows` is the Datasource Data Node result. `$exists` is a row metadata field, not a condition operator.
+
+## Datasource grouping
+
+Use `group`, not `groupBy`, on a generic or product Datasource Data Node.
+
+| Option | Type | Required | Default | Description |
+| --- | --- | --- | --- | --- |
+| `group` | Object | No | No grouping | Group rows by a Datasource field. |
+| `group.by` | Datasource field name | If grouping | None | One output field to group by. |
+| `group.mode` | Group mode | If grouping | None | Selects the output rows from each group. |
+
+| Mode | Output |
+| --- | --- |
+| `aggregated` | One `{ [by]: groupValue, count: number }` row per distinct value. `count` is the number of matching rows. No other aggregation is available. |
+| `onePerValue` | One original Datasource row per distinct value. |
+| `topValueOnly` | Original Datasource rows from the top-ranked group. |
+| `oneValueOnly` | Original Datasource rows from the group selected by the Workflow’s automatically resolved index. |
+
+For `group: { by: 'category', mode: 'aggregated' }`, an output row could be `{ category: 'Shoes', count: 12 }`.
+
+## Compile errors
+
+`compile()` rejects unknown Transform types, condition operators, and Datasource option keys, including keys inside `group`. If `edit_workflow` reports a compile error, use the Node ID, line, and column to locate the call. Correct the name or remove the unsupported key before retrying. These checks apply to authored code, not to loading a stored Workflow definition.
+
+When compiling locally, handle the error before using the Workflow definition. For example, save the Workflow above as `workflow.ts` and run this script from the same directory:
+
+```typescript
+import { readFileSync } from 'node:fs'
+import { compile } from '@reelevant-tech/workflows-sdk/codegen'
+
+try {
+  const source = readFileSync('workflow.ts', 'utf8')
+  const { definition } = compile(source)
+  console.log(definition)
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error))
+  process.exitCode = 1
+}
+```
+
+## Related
+
+- [Workflows SDK](/developer-docs/sdks/workflows-sdk)
+- [SDK overview](/developer-docs/sdks/overview)
