@@ -30,11 +30,10 @@ Aucune fonctionnalité d'intelligence artificielle n'entre dans le périmètre d
 
 | Couche | Standard |
 |--------|----------|
-| Données en transit | TLS 1.3 (minimum TLS 1.2) |
-| Données au repos | Chiffrement AES-256 partout : chiffrement intégral des volumes avec clés scellées dans le TPM sur les serveurs, chiffrement disque imposé par le MDM sur les postes de travail, chiffrement natif des stockages cloud |
-| Chiffrement de base de données | Chiffrement au niveau applicatif pour les champs sensibles ; HTTPS pour toutes les connexions base de données |
+| Accès HTTPS public | La passerelle d’entrée termine les connexions TLS. Les certificats sont gérés automatiquement et leurs clés privées sont chiffrées au repos. |
+| Données au repos | Chiffrement avec protection TPM sur les volumes de données des serveurs configurés à cet effet, chiffrement des postes imposé par la gestion de parc et chiffrement AES-256 des sauvegardes hors site de la base de données principale. |
 | Identifiants | Les mots de passe des utilisateurs ne sont jamais stockés en clair — hachés avec bcrypt et un sel unique par mot de passe |
-| Transfert de fichiers | Toujours via des liens sécurisés (HTTPS, SFTP ou FTPS) ; le chiffrement PGP peut être ajouté en plus |
+| Transfert de fichiers | Les modes de transfert sécurisé incluent HTTPS, SFTP et FTPS. Le chiffrement PGP peut être ajouté en complément. |
 
 ### Résidence des données
 
@@ -110,9 +109,8 @@ Longueur minimale, exigences de complexité, expiration, historique des mots de 
 ### Systèmes de production
 
 - Accès distant restreint au personnel autorisé ; MFA exigée sur toutes les consoles cloud et d'administration ainsi que sur tout accès distant à la production
-- **Bastion dédié pour l'accès à la production.** Les administrateurs de Reelevant se connectent en SSH aux serveurs de production exclusivement via ce bastion. Les serveurs de production n'acceptent aucune connexion SSH directe depuis Internet.
+- **Bastion dédié à l’administration de la production.** En fonctionnement normal, les accès SSH privilégiés au parc de production passent exclusivement par le bastion. Les administrateurs utilisent une liaison WireGuard dédiée via le bastion pour accéder aux services d’administration privés.
 - **Authentification SSH par clé uniquement** pour l'accès au niveau système — l'authentification par mot de passe et la connexion root sont désactivées, et une protection anti-force brute bloque les tentatives répétées
-- Les serveurs de production communiquent sur un **réseau privé chiffré** non joignable depuis Internet ; aucun accès RDP ou bureau distant n'est exposé
 - Les accès des employés partis sont révoqués dans les 24 heures, comptes et postes via la gestion des identités et des terminaux, accès système via le retrait des clés SSH
 
 ## Gestion des vulnérabilités
@@ -144,18 +142,16 @@ Tous les correctifs système sont obtenus depuis des sources de confiance et dé
 - **Gestion de parc** — tous les postes sont enrôlés dans une solution MDM qui applique les politiques de configuration, le chiffrement disque, l'inventaire et la cadence de mise à jour. Les postes ne sont pas joints à un domaine Active Directory
 - **Détection et réponse sur les postes (EDR)** — protection nouvelle génération avec détection comportementale, réponse automatisée et isolement à distance d'un poste compromis, déployée sur l'ensemble du parc
 - **Identités d'entreprise** — comptes et accès applicatifs gérés dans Google Workspace avec MFA obligatoire
-- **Serveurs** — un moteur antivirus est installé sur chaque hôte de production, avec scans planifiés et remontée centralisée des résultats
 - L'usage des ressources informatiques est encadré par une charte informatique publiée, applicable à tous les collaborateurs
 
 ## Sécurité réseau et système
 
-- **Pare-feu hôte en refus par défaut** sur chaque serveur. Sur le parc de production, seuls les ports clients des passerelles d'entrée, comme HTTPS et les points de dépôt de fichiers FTP/SFTP, sont joignables depuis Internet ; les ports SSH et du réseau privé ne le sont pas
-- **Réseau privé chiffré** entre tous les serveurs, segmenté par environnement (production, staging, outillage) et non routable depuis Internet
+- **Pare-feu hôtes en refus par défaut** pour restreindre les connexions entrantes vers le parc de production. La passerelle d’entrée expose les services nécessaires au trafic client.
+- **Réseaux privés** séparés entre la production et les autres environnements. Le trafic entre les conteneurs applicatifs emprunte des tunnels chiffrés.
 - **Anti-DDoS** assuré au niveau réseau par notre hébergeur sur tous les points d'entrée publics
-- **Gateway développée en interne** en frontal de l'API et du Runner : elle valide et filtre chaque requête entrante (validation de schéma, contrôles d'authentification et d'autorisation, exposition restreinte des routes)
-- **Pas d'appliance pare-feu nouvelle génération / UTM dédiée** : la protection périmétrique repose sur la combinaison des contrôles ci-dessus (pare-feu hôtes, anti-DDoS de l'hébergeur, validation par la gateway, détection d'intrusion sur les hôtes)
+- **Passerelle d’entrée** : elle sert de proxy inverse pour l’API et le Runner, termine les connexions HTTPS publiques et achemine les requêtes vers les services concernés.
 - **DNSSEC** activé sur les domaines Reelevant
-- **Détection d'intrusion et monitoring d'intégrité des fichiers** sur tous les serveurs, avec remontée des alertes et des événements pare-feu vers un stockage de logs centralisé et à accès contrôlé
+- **Protection des hôtes** : le parc applicatif de production et son bastion font l’objet d’analyses antivirus planifiées, d’une détection d’intrusion et d’une surveillance de l’intégrité des fichiers. Les résultats d’analyse, les alertes et les événements des pare-feu sont envoyés vers un stockage de journaux centralisé à accès contrôlé.
 - **Gestion des secrets** — les secrets d'infrastructure sont stockés chiffrés au repos dans un coffre dont la clé est elle-même protégée, et les secrets applicatifs sont injectés à l'exécution ; aucun secret n'est conservé dans le code source
 
 ## Sécurité de la messagerie et des domaines
@@ -181,10 +177,9 @@ Reelevant maintient une équipe de réponse aux incidents (IRT) dédiée avec de
 
 ## Continuité d'activité
 
-- Architecture de failover **multi-région actif-actif**
-- **Sauvegardes complètes quotidiennes** de toutes les données de production, stockées dans des emplacements distants sécurisés
-- **Rétention des sauvegardes de 180 jours** avec test de restauration annuel
-- **Objectifs de reprise** testés annuellement via des exercices de simulation
+- **Hébergement multisite.** La plateforme de production est répartie entre les centres de données OVHcloud de Gravelines, Roubaix, Strasbourg et Paris, en France.
+- **Sauvegardes de la base de données principale.** Des sauvegardes hors site, chiffrées en AES-256, sont planifiées deux fois par jour pour une sélection de bases de données.
+- **Services sans état.** Ces services sont redéployés à partir de l’infrastructure définie en code. Ce redéploiement ne restaure pas les données persistantes.
 
 ## Gestion des fournisseurs
 
@@ -203,8 +198,6 @@ Les fournisseurs d'infrastructure suivants hébergent les données clients pour 
 | **OVHcloud** | Serveurs bare metal | France | Héberge la plateforme : services applicatifs, bases de données et traitement des événements |
 | **Google Cloud** | BigQuery | Belgique | Entrepôt analytique utilisé pour le stockage des événements et les requêtes de reporting |
 
-Reelevant protège toutes les données clients stockées sur les serveurs OVHcloud par un chiffrement intégral des volumes. OVHcloud ne consulte pas les données clients en clair.
-
 ### Détail des sous-traitants ultérieurs
 
 Entités juridiques telles que listées dans le DPA :
@@ -218,13 +211,12 @@ Aucun de ces sous-traitants n'accède aux données clients à distance depuis l'
 
 ## Journalisation des audits
 
-- **[Journal d'audit](/fr/product-guide/account/audit-log) dans la plateforme** — authentification, SSO, provisionnement SCIM et modifications des utilisateurs, des rôles et des Teams, consultable par vos propres administrateurs d'identités
-- **Logs de sécurité collectés de manière centralisée et conservés 1 an** dans un stockage à accès contrôlé, conformément à la recommandation de la CNIL sur la conservation des journaux
+- **[Journal d'audit](/fr/product-guide/account/audit-log) dans la plateforme** — authentification, SSO, provisionnement SCIM et modifications des utilisateurs, des rôles et des Teams, consultable par vos propres administrateurs d'identités. La durée de conservation est configurable et fixée à 90 jours par défaut.
+- **Journaux internes d'infrastructure** : ils sont centralisés dans un stockage à accès contrôlé et conservés conformément à la politique interne.
 - **Modèle de supervision** — journalisation centralisée avec alertes automatisées et astreinte des ingénieurs ; Reelevant n'opère ni SIEM commercial ni SOC externe 24/7
 - **Transfert des logs vers votre SOC / SIEM** — disponible en bêta ; contactez votre équipe compte
 - Toutes les actions d'administration sont journalisées avec attribution utilisateur et horodatage
 - Les événements d'authentification (réussis et échoués) sont capturés et surveillés
-- Monitoring d'intégrité des fichiers et détection d'intrusion basée sur l'hôte déployés
 - Les données de logs sont protégées en termes de confidentialité, intégrité et disponibilité
 
 ## Signaler une faille de sécurité
