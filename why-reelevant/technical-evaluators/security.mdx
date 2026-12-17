@@ -75,7 +75,7 @@ The following commitments are part of the standard Data Processing Agreement (DP
 |------------|---------------|
 | Processing location | EU only, no transfer outside the EU |
 | Personal data breach notification | Within 48 hours of detection, via security@reelevant.com |
-| End of contract | Secure deletion of all personal data (databases, caches, backups) within 30 days after contract end |
+| End of contract | Secure deletion of personal data from active systems (including databases and caches) within 30 days after contract end |
 | Data return | Structured export on written request before deletion |
 | Backups | Encrypted backups expire no later than 180 days after deletion |
 | Deletion evidence | Deletion is tracked and a written attestation is provided on request |
@@ -211,7 +211,7 @@ Neither subprocessor accesses customer data remotely from outside the EU.
 
 ## Audit Logging
 
-- **In-product [Audit Log](/product-guide/account/audit-log)** — authentication, SSO, SCIM provisioning, and user, role and Team changes, readable by your own identity administrators. Retention is configurable and defaults to 90 days.
+- **In-product [Audit Log](/product-guide/account/audit-log)** — authentication, SSO, SCIM provisioning, and user, role and Team changes, readable by your own identity administrators. Entries are retained for 365 days.
 - **Internal infrastructure logs** are collected centrally in access-controlled storage and retained according to internal policy.
 - **Monitoring model** — centralised logging with automated alerting and an on-call engineering rotation; Reelevant does not operate a commercial SIEM nor a third-party 24/7 SOC
 - **Log forwarding to your SOC / SIEM** — available in beta; contact your account team
