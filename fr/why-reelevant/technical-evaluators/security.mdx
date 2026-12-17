@@ -74,7 +74,7 @@ Les engagements suivants font partie du contrat de sous-traitance (DPA) standard
 | Engagement | Condition standard |
 |------------|--------------------|
 | Lieu de traitement | UE uniquement, aucun transfert hors UE |
-| Notification de violation de données personnelles | Sous 48 heures après détection, via security@reelevant.com |
+| Notification de violation de données personnelles | Sous 24 heures après détection, via security@reelevant.com |
 | Fin de contrat | Suppression sécurisée des données personnelles dans les systèmes actifs (y compris les bases de données et les caches) dans les 30 jours suivant la fin du contrat |
 | Restitution des données | Export dans un format structuré sur demande écrite avant suppression |
 | Sauvegardes | Les sauvegardes chiffrées expirent au plus tard 180 jours après la suppression |
@@ -163,7 +163,7 @@ La messagerie d'entreprise repose sur Google Workspace avec filtrage anti-spam e
 Reelevant maintient une équipe de réponse aux incidents (IRT) dédiée avec des rôles et procédures définis :
 
 - **Événements de sécurité** (activité suspecte, pas de compromission confirmée) — enquête et suivi internes
-- **Incidents de sécurité** (compromission confirmée) — activation complète de l'IRT, enquête documentée, notification client sous 48 heures après détection lorsque des données personnelles sont concernées
+- **Incidents de sécurité** (compromission confirmée) — activation complète de l'IRT, enquête documentée, notification client sous 24 heures après détection lorsque des données personnelles sont concernées
 - **Exercice de simulation annuel** pour tester les procédures de continuité d'activité et de reprise après sinistre
 - **Rapports post-incident** avec analyse des causes racines et actions de remédiation
 
@@ -174,6 +174,16 @@ Reelevant maintient une équipe de réponse aux incidents (IRT) dédiée avec de
 | Bas | Tentative d'activité, pas de compromission (ex. : tentative d'intrusion échouée) | Enquête, suivi interne |
 | Moyen | Déviation suspecte du comportement normal | Monitoring renforcé, escalade potentielle |
 | Haut | Compromission confirmée, accès non autorisé | Réponse complète de l'IRT, notification potentielle des clients et autorités |
+
+### Délais cibles du support pour les incidents de service
+
+Ces délais s'appliquent par défaut aux incidents de service. D'autres délais peuvent être convenus dans votre contrat.
+
+| Gravité | Délai de prise en charge (GTI) | Délai de résolution (GTR) |
+|---------|--------------------------------|---------------------------|
+| Bloquant | 0,5 jour ouvré | 1 jour ouvré |
+| Majeur | 0,5 jour ouvré | 2 jours ouvrés |
+| Mineur | 1 jour ouvré | 3 jours ouvrés |
 
 ## Continuité d'activité
 
