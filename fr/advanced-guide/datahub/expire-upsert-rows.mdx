@@ -95,7 +95,7 @@ Quand un import supprimerait plus de 30 % des lignes concernées, il n'en suppri
 
 L'import réussit quand même. Chaque import suivant vérifie de nouveau la limite et supprime les lignes périmées dès qu'elles représentent 30 % ou moins des lignes concernées, par exemple quand la source envoie davantage de lignes. D'ici là, elles restent, sauf si la source les renvoie ou si Reelevant les supprime à votre demande.
 
-La limite ne s'applique pas au remplacement par champ d'une [source Apache Iceberg](/fr/advanced-guide/datahub/source-types/iceberg). L'import lit en entier les partitions qu'il remplace : les lignes qu'il ne trouve plus sont des lignes que la table a perdues.
+La limite ne s'applique pas au remplacement par champ d'une [source Apache Iceberg](/fr/advanced-guide/datahub/source-types/iceberg) dont le champ est une date. L'import lit en entier les partitions qu'il remplace : les lignes qu'il ne trouve plus sont des lignes que la table a perdues. La limite s'applique quand même si l'import a rejeté des lignes, par exemple des lignes sans clé primaire, et si le champ est un texte ou un nombre, dont les valeurs stockées peuvent confondre deux partitions.
 
 ## Logs et notifications
 
