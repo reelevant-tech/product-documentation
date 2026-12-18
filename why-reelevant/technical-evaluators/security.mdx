@@ -30,7 +30,8 @@ No artificial-intelligence feature is part of the service: Reelevant does not tr
 
 | Layer | Standard |
 |-------|----------|
-| Public HTTPS ingress | The reverse proxy gateway terminates TLS. An automated certificate manager manages ingress certificates, and their private keys are encrypted at rest. |
+| Public HTTPS ingress | The reverse proxy gateway terminates TLS. An external certificate authority issues the public certificates. Certificate management is automated, and private keys are encrypted at rest. |
+| Internal PKI | The internal public key infrastructure uses offline root certificate authorities. Their signing keys are kept off production systems and can only be accessed with a YubiKey. |
 | Data at rest | TPM-backed disk encryption on configured server data volumes, MDM-enforced disk encryption on workstations, and AES-256 encryption for off-site backups of the primary database. |
 | Credentials | User passwords are never stored in clear text — hashed with bcrypt using a unique salt per password |
 | File transfer | Secure transfer options include HTTPS, SFTP and FTPS. PGP encryption can be added on top. |
@@ -44,7 +45,7 @@ No artificial-intelligence feature is part of the service: Reelevant does not tr
 
 - Only fields explicitly mapped in Datasources are accessible to the platform
 - No personal data is stored beyond the configured retention period
-- Production data is sanitised before use in non-production environments
+- Tests do not use production personal data. Production data is sanitised before use in non-production environments.
 - No third-party enrichment: the platform never combines your data with external data sources
 
 ### Personal Data Held by the Platform
@@ -137,7 +138,7 @@ These timelines apply to Reelevant's own vulnerability management programme. Sep
 
 ### Patch Management
 
-All system patches are obtained from trusted sources and deployed at least monthly, with critical patches escalated for immediate deployment. Servers apply unattended security updates automatically, with failures reported to the infrastructure team. Workstation and application updates are enforced through device management and applied within 15 days of release.
+All system patches are obtained from trusted sources and deployed at least monthly, with critical patches escalated for immediate deployment. Servers apply unattended security updates automatically, with failures reported to the infrastructure team. Workstation operating system and application updates are enforced through device management and applied within 15 days of release.
 
 ### Customer Audits and Penetration Testing
 
@@ -147,9 +148,11 @@ Customers cover the cost of their own auditor and tests. Reelevant covers remedi
 
 ## Endpoint & Workplace Security
 
+- **Asset classification** — assets are classified by sensitivity
 - **Device management** — all workstations are enrolled in a mobile device management (MDM) platform that enforces configuration policies, disk encryption, inventory and update cadence. Workstations are not joined to an Active Directory domain
 - **Endpoint detection and response** — next-generation endpoint protection with behavioural detection, automated response and remote isolation of a compromised device, deployed on every workstation
 - **Corporate identity** — accounts and application access are managed in Google Workspace with MFA enforced
+- **Office access** — badges control office access, and entries and exits are logged
 - Acceptable use is governed by a published IT policy that applies to all staff
 
 ## Network & System Security
@@ -158,6 +161,7 @@ Customers cover the cost of their own auditor and tests. Reelevant covers remedi
 - **Private networking** separates production from non-production environments. Network traffic between application containers uses encrypted tunnels.
 - **Anti-DDoS** protection provided at network level by our hosting provider on all public endpoints
 - **Ingress gateway** acts as a reverse proxy for the API and Runner, terminating public HTTPS and routing requests to the relevant services.
+- **API security** follows the OWASP API Security Top 10.
 - **DNSSEC** enabled on Reelevant domains
 - **Host protection** on the production workload fleet and its bastion combines scheduled malware scans, host-based intrusion detection and file integrity monitoring. Scan results, intrusion alerts and firewall events are sent to centralised, access-controlled log storage.
 - **Secrets management** — infrastructure secrets are stored encrypted at rest in an encrypted vault whose key is itself protected, and application secrets are injected at runtime; no secrets are kept in source code
@@ -262,7 +266,7 @@ Include reproduction steps and affected endpoints where possible. Reports are tr
 - Background checks performed on all new hires
 - Confidentiality agreements signed before system access is granted
 - Specialised secure-development training for engineers, with OWASP practices shared across the team
-- Security is owned by the CTO with a Risk Committee and Incident Response Team, and reinforced by external assurance (annual SOC 2 audit, annual external penetration test, continuous automated scanning)
+- The Engineering team owns security under the CTO's oversight, with support from the Risk Committee and Incident Response Team. There is no separate security team. An annual SOC 2 audit, annual external penetration testing and continuous automated scanning support this work.
 
 ## Accessibility
 

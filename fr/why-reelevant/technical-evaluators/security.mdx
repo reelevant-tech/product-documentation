@@ -30,7 +30,8 @@ Aucune fonctionnalité d'intelligence artificielle n'entre dans le périmètre d
 
 | Couche | Standard |
 |--------|----------|
-| Accès HTTPS public | La passerelle d’entrée termine les connexions TLS. Les certificats sont gérés automatiquement et leurs clés privées sont chiffrées au repos. |
+| Accès HTTPS public | La passerelle d’entrée termine les connexions TLS. Une autorité de certification externe délivre les certificats publics. Leur gestion est automatisée et les clés privées sont chiffrées au repos. |
+| PKI interne | L'infrastructure interne à clés publiques utilise des autorités de certification racines hors ligne. Leurs clés de signature sont conservées hors des systèmes de production et ne sont accessibles qu'avec une YubiKey. |
 | Données au repos | Chiffrement avec protection TPM sur les volumes de données des serveurs configurés à cet effet, chiffrement des postes imposé par la gestion de parc et chiffrement AES-256 des sauvegardes hors site de la base de données principale. |
 | Identifiants | Les mots de passe des utilisateurs ne sont jamais stockés en clair — hachés avec bcrypt et un sel unique par mot de passe |
 | Transfert de fichiers | Les modes de transfert sécurisé incluent HTTPS, SFTP et FTPS. Le chiffrement PGP peut être ajouté en complément. |
@@ -44,7 +45,7 @@ Aucune fonctionnalité d'intelligence artificielle n'entre dans le périmètre d
 
 - Seuls les champs explicitement mappés dans les Datasources sont accessibles à la plateforme
 - Aucune donnée personnelle n'est stockée au-delà de la période de rétention configurée
-- Les données de production sont assainies avant utilisation dans les environnements hors-production
+- Les tests n'utilisent pas de données personnelles de production. Les données de production sont assainies avant leur utilisation dans les environnements hors production.
 - Aucun enrichissement tiers : la plateforme ne croise jamais vos données avec des sources externes
 
 ### Données personnelles détenues par la plateforme
@@ -137,7 +138,7 @@ Ces délais s'appliquent au programme de gestion des vulnérabilités de Reeleva
 
 ### Gestion des correctifs
 
-Tous les correctifs système sont obtenus depuis des sources de confiance et déployés au moins mensuellement, avec les correctifs critiques escaladés pour un déploiement immédiat. Les serveurs appliquent automatiquement les mises à jour de sécurité, les échecs étant remontés à l'équipe infrastructure. Les mises à jour des postes et des applications sont imposées par la gestion de parc et appliquées dans les 15 jours suivant leur publication.
+Tous les correctifs système sont obtenus depuis des sources de confiance et déployés au moins mensuellement, avec les correctifs critiques escaladés pour un déploiement immédiat. Les serveurs appliquent automatiquement les mises à jour de sécurité, les échecs étant remontés à l'équipe infrastructure. Les mises à jour des systèmes d'exploitation et des applications des postes sont imposées par la gestion de parc et appliquées dans les 15 jours suivant leur publication.
 
 ### Audits clients et tests d'intrusion
 
@@ -147,9 +148,11 @@ Le client prend en charge les coûts de son auditeur et de ses tests. Reelevant 
 
 ## Sécurité des postes de travail
 
+- **Classification des actifs** — les actifs sont classés selon leur sensibilité
 - **Gestion de parc** — tous les postes sont enrôlés dans une solution MDM qui applique les politiques de configuration, le chiffrement disque, l'inventaire et la cadence de mise à jour. Les postes ne sont pas joints à un domaine Active Directory
 - **Détection et réponse sur les postes (EDR)** — protection nouvelle génération avec détection comportementale, réponse automatisée et isolement à distance d'un poste compromis, déployée sur l'ensemble du parc
 - **Identités d'entreprise** — comptes et accès applicatifs gérés dans Google Workspace avec MFA obligatoire
+- **Accès aux bureaux** — l'accès se fait par badge, et les entrées et sorties sont journalisées
 - L'usage des ressources informatiques est encadré par une charte informatique publiée, applicable à tous les collaborateurs
 
 ## Sécurité réseau et système
@@ -158,6 +161,7 @@ Le client prend en charge les coûts de son auditeur et de ses tests. Reelevant 
 - **Réseaux privés** séparés entre la production et les autres environnements. Le trafic entre les conteneurs applicatifs emprunte des tunnels chiffrés.
 - **Anti-DDoS** assuré au niveau réseau par notre hébergeur sur tous les points d'entrée publics
 - **Passerelle d’entrée** : elle sert de proxy inverse pour l’API et le Runner, termine les connexions HTTPS publiques et achemine les requêtes vers les services concernés.
+- **Sécurité des API** : les pratiques de sécurité suivent le référentiel OWASP API Security Top 10.
 - **DNSSEC** activé sur les domaines Reelevant
 - **Protection des hôtes** : le parc applicatif de production et son bastion font l’objet d’analyses antivirus planifiées, d’une détection d’intrusion et d’une surveillance de l’intégrité des fichiers. Les résultats d’analyse, les alertes et les événements des pare-feu sont envoyés vers un stockage de journaux centralisé à accès contrôlé.
 - **Gestion des secrets** — les secrets d'infrastructure sont stockés chiffrés au repos dans un coffre dont la clé est elle-même protégée, et les secrets applicatifs sont injectés à l'exécution ; aucun secret n'est conservé dans le code source
@@ -262,7 +266,7 @@ Indiquez si possible les étapes de reproduction et les endpoints concernés. Le
 - Vérifications d'antécédents effectuées sur toutes les nouvelles embauches
 - Accords de confidentialité signés avant l'octroi de l'accès aux systèmes
 - Formation spécialisée au développement sécurisé pour les ingénieurs, avec partage des pratiques OWASP au sein de l'équipe
-- La sécurité est portée par le CTO, avec un comité des risques et une Incident Response Team, et renforcée par des assurances externes (audit SOC 2 annuel, test de pénétration externe annuel, analyse automatisée continue)
+- L'équipe Engineering est responsable de la sécurité sous la supervision du CTO, avec l'appui du comité des risques et de l'équipe de réponse aux incidents. Il n'y a pas d'équipe de sécurité distincte. Un audit SOC 2 annuel, des tests d'intrusion externes annuels et des analyses automatisées en continu complètent ce dispositif.
 
 ## Accessibilité
 
