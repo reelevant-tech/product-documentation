@@ -95,7 +95,7 @@ When an import would delete more than 30% of the rows in scope, it deletes none 
 
 The import still succeeds. Each following import checks the limit again and deletes the stale rows once they are 30% of the scope or less, for example after the source sends more rows. Until then, they stay unless the source sends them again or Reelevant deletes them on your request.
 
-The limit does not apply to replace by field on an [Apache Iceberg source](/advanced-guide/datahub/source-types/iceberg) whose field is a date. The import reads in full the partitions it replaces, so the rows it no longer finds are rows the table lost. The limit still applies when the import rejected rows, for example rows without a primary key, and when the field is a text or a number, whose stored values can merge two partitions.
+The limit does not apply to replace by field on an [Apache Iceberg source](/advanced-guide/datahub/source-types/iceberg) that reads only the rewritten partitions of a date column into a date field. The import reads these partitions in full, so the rows it no longer finds are rows the table lost. The limit still applies when the import rejected rows, for example rows without a primary key, and when it reads the whole table, for example at the first import.
 
 ## Logs and notifications
 
