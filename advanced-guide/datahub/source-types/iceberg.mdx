@@ -171,7 +171,7 @@ Fields keep the column order of the table. Every column is read, then only the s
 </Info>
 
 <Warning>
-  Some writers replace a partition in two commits: a delete, then an append. An import that runs between them reads the partition empty or partial. The safety limit usually keeps the missing rows, and the next import reads the partition again once the append is committed. To avoid the gap, schedule imports after the writer's refresh window, or ask the data team to replace partitions in a single commit, for example with `INSERT OVERWRITE`.
+  Some writers replace a partition in two commits: a delete, then an append. An import that runs between them reads the partition empty or partial, and deletes the rows it did not read. The next import reads the partition again once the append is committed, and restores them. To avoid the gap, schedule imports after the writer's refresh window, or ask the data team to replace partitions in a single commit, for example with `INSERT OVERWRITE`.
 </Warning>
 
 ## Limitations

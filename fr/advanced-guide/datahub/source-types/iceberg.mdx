@@ -164,7 +164,7 @@ Les champs gardent l'ordre des colonnes de la table. Toutes les colonnes sont lu
 </Info>
 
 <Warning>
-  Certains outils remplacent une partition en deux commits : une suppression, puis un ajout. Un import qui tombe entre les deux lit la partition vide ou partielle. La limite de sécurité garde en général les lignes manquantes, et l'import suivant relit la partition une fois l'ajout validé. Pour éviter cet écart, planifiez les imports après la fenêtre de recalcul, ou demandez à l'équipe data de remplacer les partitions en un seul commit, par exemple avec `INSERT OVERWRITE`.
+  Certains outils remplacent une partition en deux commits : une suppression, puis un ajout. Un import qui tombe entre les deux lit la partition vide ou partielle, et supprime les lignes qu'il n'a pas lues. L'import suivant relit la partition une fois l'ajout validé, et les rétablit. Pour éviter cet écart, planifiez les imports après la fenêtre de recalcul, ou demandez à l'équipe data de remplacer les partitions en un seul commit, par exemple avec `INSERT OVERWRITE`.
 </Warning>
 
 ## Limites
