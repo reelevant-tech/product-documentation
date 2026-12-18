@@ -16,7 +16,7 @@ Pour la documentation de sécurité, les certifications et les rapports d'audit 
 |----------|--------|--------|
 | **SOC 2 Type 2** | Attesté | Audit indépendant de la conception et de l'efficacité opérationnelle de nos contrôles au regard de la catégorie Sécurité des Trust Services Criteria, reconduit annuellement. Le périmètre est la plateforme Reelevant ; les hébergeurs sont couverts par leurs propres attestations |
 | **RGPD** | Pleine conformité | Rétention configurable, minimisation des données, droit à l'effacement, DPA disponible |
-| **Tests de pénétration** | Annuel | Évaluation indépendante de tous les systèmes accessibles de l'extérieur — réalisée exclusivement par un prestataire externe |
+| **Tests d'intrusion commandés par Reelevant** | Annuels | Évaluation indépendante de tous les systèmes accessibles de l'extérieur, réalisée par un tiers |
 | **Audit automatisé continu** | En continu | Analyse automatisée du code, des dépendances et de la configuration cloud à chaque modification |
 | **Certification ISO 27001 / article 42** | Non détenue | La conformité est démontrée par l'attestation SOC 2 Type 2, le DPA et les mesures décrites sur cette page |
 
@@ -74,12 +74,12 @@ Les engagements suivants font partie du contrat de sous-traitance (DPA) standard
 | Engagement | Condition standard |
 |------------|--------------------|
 | Lieu de traitement | UE uniquement, aucun transfert hors UE |
-| Notification de violation de données personnelles | Sous 24 heures après détection, via security@reelevant.com |
+| Notification de violation de données personnelles | Dans les 24 heures suivant la prise de connaissance de la violation, via security@reelevant.com |
 | Fin de contrat | Suppression sécurisée des données personnelles dans les systèmes actifs (y compris les bases de données et les caches) dans les 30 jours suivant la fin du contrat |
 | Restitution des données | Export dans un format structuré sur demande écrite avant suppression |
 | Sauvegardes | Les sauvegardes chiffrées expirent au plus tard 180 jours après la suppression |
 | Preuve de suppression | Suppression tracée et attestation écrite fournie sur demande |
-| Accès du personnel à vos données | Limité au support, au diagnostic à votre demande et à la maintenance opérationnelle — sous moindre privilège, MFA et journalisation |
+| Accès du personnel à vos données | Réservé aux membres habilités des équipes Engineering et Customer Success pour le support, le diagnostic à votre demande et la maintenance opérationnelle. Les accès sont attribués par rôle selon le principe du moindre privilège, avec MFA et journalisation. |
 
 ## Contrôle d'accès
 
@@ -111,7 +111,7 @@ Longueur minimale, exigences de complexité, expiration, historique des mots de 
 - Accès distant restreint au personnel autorisé ; MFA exigée sur toutes les consoles cloud et d'administration ainsi que sur tout accès distant à la production
 - **Bastion dédié à l’administration de la production.** En fonctionnement normal, les accès SSH privilégiés au parc de production passent exclusivement par le bastion. Les administrateurs utilisent une liaison WireGuard dédiée via le bastion pour accéder aux services d’administration privés.
 - **Authentification SSH par clé uniquement** pour l'accès au niveau système — l'authentification par mot de passe et la connexion root sont désactivées, et une protection anti-force brute bloque les tentatives répétées
-- Les accès des employés partis sont révoqués dans les 24 heures, comptes et postes via la gestion des identités et des terminaux, accès système via le retrait des clés SSH
+- Les accès du personnel sont révoqués dans les 24 heures suivant le départ : comptes et postes via la gestion des identités et des terminaux, accès système via le retrait des clés SSH
 
 ## Gestion des vulnérabilités
 
@@ -127,6 +127,8 @@ Longueur minimale, exigences de complexité, expiration, historique des mots de 
 
 ### Délais de remédiation
 
+Ces délais s'appliquent au programme de gestion des vulnérabilités de Reelevant. Des délais distincts s'appliquent aux constats issus des tests d'intrusion planifiés par les clients.
+
 | Sévérité | Fenêtre de remédiation |
 |----------|------------------------|
 | Critique / Zero-day | Immédiatement à 7 jours |
@@ -136,6 +138,12 @@ Longueur minimale, exigences de complexité, expiration, historique des mots de 
 ### Gestion des correctifs
 
 Tous les correctifs système sont obtenus depuis des sources de confiance et déployés au moins mensuellement, avec les correctifs critiques escaladés pour un déploiement immédiat. Les serveurs appliquent automatiquement les mises à jour de sécurité, les échecs étant remontés à l'équipe infrastructure. Les mises à jour des postes et des applications sont imposées par la gestion de parc et appliquées dans les 15 jours suivant leur publication.
+
+### Audits clients et tests d'intrusion
+
+Le rapport SOC 2 Type 2 constitue le premier élément de preuve pour les audits clients. Les clients peuvent planifier des tests d'intrusion sur l'infrastructure mutualisée avec un préavis de 15 jours. Le nombre de tests planifiés n'est pas limité.
+
+Le client prend en charge les coûts de son auditeur et de ses tests. Reelevant prend uniquement en charge les coûts de correction. Reelevant corrige les failles critiques sous 24 heures et les autres sous 7 jours, à l'exception des constats mineurs, qui ne sont pas soumis à ces délais.
 
 ## Sécurité des postes de travail
 
@@ -163,7 +171,7 @@ La messagerie d'entreprise repose sur Google Workspace avec filtrage anti-spam e
 Reelevant maintient une équipe de réponse aux incidents (IRT) dédiée avec des rôles et procédures définis :
 
 - **Événements de sécurité** (activité suspecte, pas de compromission confirmée) — enquête et suivi internes
-- **Incidents de sécurité** (compromission confirmée) — activation complète de l'IRT, enquête documentée, notification client sous 24 heures après détection lorsque des données personnelles sont concernées
+- **Incidents de sécurité** (compromission confirmée) — activation complète de l'IRT et enquête documentée. Pour les incidents qui vous concernent, Reelevant vous informe dans les 24 heures suivant la prise de connaissance de l'incident, vous tient informé toutes les 48 heures et répond à vos questions sous 12 heures.
 - **Exercice de simulation annuel** pour tester les procédures de continuité d'activité et de reprise après sinistre
 - **Rapports post-incident** avec analyse des causes racines et actions de remédiation
 
@@ -189,6 +197,7 @@ Ces délais s'appliquent par défaut aux incidents de service. D'autres délais 
 
 - **Hébergement multisite.** La plateforme de production est répartie entre les centres de données OVHcloud de Gravelines, Roubaix, Strasbourg et Paris, en France.
 - **Sauvegardes de la base de données principale.** Des sauvegardes hors site, chiffrées en AES-256, sont planifiées deux fois par jour pour une sélection de bases de données.
+- **Objectifs de reprise.** L'objectif de point de reprise (RPO) est de 24 heures, grâce aux sauvegardes effectuées deux fois par jour. L'objectif de délai de reprise (RTO) est de 24 heures.
 - **Services sans état.** Ces services sont redéployés à partir de l’infrastructure définie en code. Ce redéploiement ne restaure pas les données persistantes.
 
 ## Gestion des fournisseurs
@@ -218,6 +227,8 @@ Entités juridiques telles que listées dans le DPA :
 | Google Cloud | Google Cloud EMEA Limited, Velasco, Clanwilliam Place, Dublin 2, Irlande | Hébergement de l'entrepôt analytique (BigQuery) contenant les événements pseudonymes et les agrégats | Belgique, région `europe-west1` (UE) |
 
 Aucun de ces sous-traitants n'accède aux données clients à distance depuis l'extérieur de l'UE.
+
+Le DPA standard prévoit une autorisation générale de recours à des sous-traitants ultérieurs, sans approbation spécifique pour chaque changement. Reelevant vous informe de tout ajout ou remplacement avec un préavis de 30 jours. Vous disposez de 15 jours à compter de la réception de l'avis pour vous y opposer.
 
 ## Journalisation des audits
 

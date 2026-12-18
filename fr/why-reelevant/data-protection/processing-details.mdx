@@ -65,11 +65,11 @@ Utilisez un identifiant opaque dans l'URL du Content. L'identifiant est visible 
 | Destinataire | Rôle | Localisation |
 |--------------|------|--------------|
 | Utilisateurs habilités du responsable de traitement | Configurent les Workflows, consultent les rapports | — |
-| Équipes Reelevant | Support, diagnostic à la demande du responsable de traitement et maintenance — selon le moindre privilège, avec MFA et journalisation | UE |
+| Membres habilités des équipes Engineering et Customer Success | Support, diagnostic à la demande du responsable de traitement et maintenance. Les accès sont attribués par rôle selon le principe du moindre privilège, avec MFA et journalisation. | UE |
 | OVH SAS (OVHcloud) | Sous-traitant ultérieur fournissant des serveurs dédiés à la plateforme. Reelevant chiffre intégralement les volumes de stockage. OVHcloud ne consulte pas les données clients en clair. | France |
 | Google Cloud EMEA Limited | Sous-traitant ultérieur — entrepôt analytics contenant des événements pseudonymisés et des agrégats | Belgique (`europe-west1`) |
 
-Aucune donnée personnelle n'est transférée hors de l'UE. Consultez [Gestion des fournisseurs](/fr/why-reelevant/technical-evaluators/security#gestion-des-fournisseurs) pour le détail des sous-traitants ultérieurs.
+Aucune donnée personnelle n'est transférée hors de l'UE. Dans le DPA standard, le responsable de traitement donne une autorisation générale de recours à des sous-traitants ultérieurs. Reelevant annonce tout ajout ou remplacement avec un préavis de 30 jours. Le responsable de traitement dispose de 15 jours à compter de la réception de l'avis pour s'y opposer. Consultez [Gestion des fournisseurs](/fr/why-reelevant/technical-evaluators/security#gestion-des-fournisseurs) pour le détail des sous-traitants ultérieurs.
 
 ## Mesures de sécurité
 
@@ -77,13 +77,15 @@ Un résumé des mesures techniques et organisationnelles. Le détail est disponi
 
 | Domaine | Mesure |
 |---------|--------|
-| Assurance | Attestation SOC 2 Type 2 (annuelle), test d'intrusion externe annuel |
+| Assurance | Rapport SOC 2 Type 2 comme premier élément de preuve pour les audits ; test d'intrusion externe annuel commandé par Reelevant |
 | Chiffrement | TLS 1.2+ en transit, AES-256 au repos |
-| Accès | SSO SAML, double authentification TOTP, permissions par rôle et par Team, revues d'accès trimestrielles |
+| Accès | SSO SAML, double authentification TOTP, permissions par rôle et par Team |
+| Accès du personnel | Revues d'accès trimestrielles et révocation dans les 24 heures suivant le départ |
 | Accès aux serveurs de production | Les administrateurs se connectent en SSH exclusivement via un bastion dédié. |
 | Isolation | Isolation logique des tenants ; les données de chaque client sont cloisonnées à son entreprise et à ses Teams |
 | Traçabilité | Journal d'audit dans le produit, logs de sécurité conservés 1 an |
-| Incidents | Notification des violations de données personnelles sous 24 heures après leur détection |
+| Violations de données personnelles | Première notification dans les 24 heures suivant la prise de connaissance de la violation, mises à jour toutes les 48 heures et réponses aux questions du client sous 12 heures |
+| Reprise | Objectif de point de reprise (RPO) de 24 heures, grâce aux sauvegardes effectuées deux fois par jour, et objectif de délai de reprise (RTO) de 24 heures |
 
 ## Droits des personnes
 
