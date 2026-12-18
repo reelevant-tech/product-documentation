@@ -16,7 +16,7 @@ For the most up-to-date security documentation, certifications, and audit report
 |----------|--------|--------|
 | **SOC 2 Type 2** | Attested | Independent audit of the design and operating effectiveness of our controls against the Security trust services category, repeated annually. The scope is the Reelevant Platform; hosting providers are covered by their own attestations |
 | **GDPR** | Full compliance | Configurable retention, data minimisation, right to erasure, DPA available |
-| **Penetration testing** | Annual | Independent third-party assessment of all externally-accessible systems — performed exclusively by an external provider |
+| **Penetration testing commissioned by Reelevant** | Annual | Independent third-party assessment of all externally accessible systems |
 | **Continuous automated audit** | Ongoing | Automated code, dependency and cloud-configuration scanning on every change |
 | **ISO 27001 / Article 42 certification** | Not held | Compliance is demonstrated through the SOC 2 Type 2 attestation, the DPA, and the controls described on this page |
 
@@ -74,12 +74,12 @@ The following commitments are part of the standard Data Processing Agreement (DP
 | Commitment | Standard term |
 |------------|---------------|
 | Processing location | EU only, no transfer outside the EU |
-| Personal data breach notification | Within 24 hours of detection, via security@reelevant.com |
+| Personal data breach notification | Within 24 hours of becoming aware of the breach, via security@reelevant.com |
 | End of contract | Secure deletion of personal data from active systems (including databases and caches) within 30 days after contract end |
 | Data return | Structured export on written request before deletion |
 | Backups | Encrypted backups expire no later than 180 days after deletion |
 | Deletion evidence | Deletion is tracked and a written attestation is provided on request |
-| Staff access to your data | Limited to support, troubleshooting at your request, and operational maintenance — under least privilege, MFA and audit logging |
+| Staff access to your data | Limited to authorised staff in Engineering and Customer Success for support, troubleshooting at your request, and operational maintenance. Access is role-based, follows least privilege, and requires MFA and audit logging. |
 
 ## Access Control
 
@@ -111,7 +111,7 @@ Minimum length, character requirements, expiry, password history and lockout thr
 - Remote access restricted to authorised personnel; MFA required on all cloud and administrative consoles and on any remote access to production
 - **Dedicated bastion for production administration.** Privileged SSH access to the production fleet is restricted to the bastion during normal operations. Administrators use a dedicated WireGuard connection through the bastion to reach private management services.
 - **SSH key-based authentication only** for system-level access — password authentication and root login are disabled, and brute-force protection blocks repeated failed attempts
-- Terminated employees have access revoked within 24 hours, covering identity and device management as well as system-level SSH keys
+- Staff access is revoked within 24 hours of departure, covering identity and device management as well as system-level SSH keys
 
 ## Vulnerability Management
 
@@ -127,6 +127,8 @@ Minimum length, character requirements, expiry, password history and lockout thr
 
 ### Remediation Timelines
 
+These timelines apply to Reelevant's own vulnerability management programme. Separate timelines apply to findings from scheduled customer penetration tests.
+
 | Severity | Remediation window |
 |----------|-------------------|
 | Critical / Zero-day | Immediately to 7 days |
@@ -136,6 +138,12 @@ Minimum length, character requirements, expiry, password history and lockout thr
 ### Patch Management
 
 All system patches are obtained from trusted sources and deployed at least monthly, with critical patches escalated for immediate deployment. Servers apply unattended security updates automatically, with failures reported to the infrastructure team. Workstation and application updates are enforced through device management and applied within 15 days of release.
+
+### Customer Audits and Penetration Testing
+
+The SOC 2 Type 2 report is the first source of evidence for customer audits. Customers may schedule penetration tests on shared infrastructure with 15 days' advance notice. There is no limit on the number of scheduled tests.
+
+Customers cover the cost of their own auditor and tests. Reelevant covers remediation costs only. Reelevant fixes critical findings within 24 hours and other findings within 7 days, excluding minor findings from these deadlines.
 
 ## Endpoint & Workplace Security
 
@@ -163,7 +171,7 @@ Corporate email runs on Google Workspace with anti-spam and anti-malware filteri
 Reelevant maintains a dedicated Incident Response Team (IRT) with defined roles and procedures:
 
 - **Security events** (suspicious activity, no confirmed compromise) — investigated and tracked internally
-- **Security incidents** (confirmed compromise) — full IRT activation, documented investigation, customer notification within 24 hours of detection when personal data is affected
+- **Security incidents** (confirmed compromise) — full IRT activation and a documented investigation. For incidents affecting you, Reelevant sends an initial notice within 24 hours of becoming aware of the incident, provides updates every 48 hours, and answers your questions within 12 hours.
 - **Annual tabletop exercise** to test business continuity and disaster recovery procedures
 - **Post-incident reports** with root cause analysis and remediation actions
 
@@ -189,6 +197,7 @@ These are the default support targets for service incidents. Different targets c
 
 - **Multi-site hosting.** The production platform runs across OVHcloud data centres in Gravelines, Roubaix, Strasbourg and Paris, France.
 - **Primary database backups.** Scheduled off-site backups cover selected databases twice daily and are encrypted with AES-256.
+- **Recovery objectives.** The recovery point objective (RPO) is 24 hours, supported by twice-daily backups. The recovery time objective (RTO) is 24 hours.
 - **Stateless services.** These services are redeployed from infrastructure as code. Redeployment does not restore persistent data.
 
 ## Vendor Management
@@ -218,6 +227,8 @@ Legal entities as listed in the DPA:
 | Google Cloud | Google Cloud EMEA Limited, Velasco, Clanwilliam Place, Dublin 2, Ireland | Hosting of the analytics warehouse (BigQuery) holding pseudonymous events and aggregates | Belgium, region `europe-west1` (EU) |
 
 Neither subprocessor accesses customer data remotely from outside the EU.
+
+The standard DPA provides general authorisation for subprocessors rather than requiring specific approval for each change. Reelevant gives 30 days' advance notice of additions or replacements. You have 15 days from receipt of the notice to object.
 
 ## Audit Logging
 
