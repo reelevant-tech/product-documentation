@@ -89,12 +89,6 @@ The import deletes `O-503` because it sent orders of 20 November without it. `O-
   When every row of a value disappears from the source, the import sends no row with that value, so replace by field keeps its old rows. For example, a day whose orders were all cancelled keeps them, unless a retention period expires them.
 </Info>
 
-## Safety limit
-
-When an import would delete more than 30% of the rows in scope, it deletes none of them. The scope is the whole Datasource for a retention period, and the rows of the values sent for replace by field.
-
-The import still succeeds. Each following import checks the limit again and deletes the stale rows once they are 30% of the scope or less, for example after the source sends more rows. Until then, they stay unless the source sends them again or Reelevant deletes them on your request.
-
 ## Logs and notifications
 
 Expiry appears in the [Datasource logs](/advanced-guide/datahub/logs) of each import:
@@ -102,10 +96,9 @@ Expiry appears in the [Datasource logs](/advanced-guide/datahub/logs) of each im
 | Level | Event |
 |-------|-------|
 | **Info** | Rows were deleted. The log gives their number, the receipt cutoff, and the field for replace by field. |
-| **Warning** | The safety limit kept the rows. The log gives the stale rows and the rows in scope. |
 | **Warning** | The deletion failed. The rows stay until a later import deletes them. |
 
-Both warnings also send the Datasource's error notifications.
+The warning also sends the Datasource's error notifications.
 
 <Warning>
   Deleted rows cannot be restored. To get them back, the source has to send them again.

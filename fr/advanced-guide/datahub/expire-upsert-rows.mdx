@@ -89,12 +89,6 @@ L'import supprime `O-503` car il a envoyé des commandes du 20 novembre sans ell
   Quand toutes les lignes d'une valeur disparaissent de la source, l'import n'envoie aucune ligne de cette valeur, et le remplacement par champ conserve ses anciennes lignes. Par exemple, un jour dont toutes les commandes ont été annulées les conserve, sauf si une durée de rétention les fait expirer.
 </Info>
 
-## Limite de sécurité
-
-Quand un import supprimerait plus de 30 % des lignes concernées, il n'en supprime aucune. Les lignes concernées sont toute la Datasource pour une durée de rétention, et les lignes des valeurs envoyées pour un remplacement par champ.
-
-L'import réussit quand même. Chaque import suivant vérifie de nouveau la limite et supprime les lignes périmées dès qu'elles représentent 30 % ou moins des lignes concernées, par exemple quand la source envoie davantage de lignes. D'ici là, elles restent, sauf si la source les renvoie ou si Reelevant les supprime à votre demande.
-
 ## Logs et notifications
 
 L'expiration apparaît dans les [logs de la Datasource](/fr/advanced-guide/datahub/logs) de chaque import :
@@ -102,10 +96,9 @@ L'expiration apparaît dans les [logs de la Datasource](/fr/advanced-guide/datah
 | Niveau | Événement |
 |--------|-----------|
 | **Info** | Des lignes ont été supprimées. Le log indique leur nombre, la date de réception limite et, pour un remplacement par champ, le champ. |
-| **Warning** | La limite de sécurité a conservé les lignes. Le log indique les lignes périmées et les lignes concernées. |
 | **Warning** | La suppression a échoué. Les lignes restent jusqu'à ce qu'un import suivant les supprime. |
 
-Les deux warnings envoient aussi les notifications d'erreur de la Datasource.
+Ce warning envoie aussi les notifications d'erreur de la Datasource.
 
 <Warning>
   Les lignes supprimées ne peuvent pas être restaurées. Pour les retrouver, la source doit les renvoyer.
