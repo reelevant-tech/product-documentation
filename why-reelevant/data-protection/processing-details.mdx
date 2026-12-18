@@ -65,11 +65,11 @@ Use an opaque identifier in the Content URL. The identifier is visible in the em
 | Recipient | Role | Location |
 |-----------|------|----------|
 | Controller's authorised users | Configure Workflows, read reports | — |
-| Reelevant staff | Support, troubleshooting at the controller's request and maintenance — under least privilege, MFA and audit logging | EU |
+| Authorised Engineering and Customer Success staff | Support, troubleshooting at the controller's request and maintenance. Access is role-based, follows least privilege, and requires MFA and audit logging. | EU |
 | OVH SAS (OVHcloud) | Subprocessor providing dedicated servers for the platform. Reelevant encrypts all storage volumes. OVHcloud does not access customer data in plaintext. | France |
 | Google Cloud EMEA Limited | Subprocessor — analytics warehouse holding pseudonymous events and aggregates | Belgium (`europe-west1`) |
 
-No personal data is transferred outside the EU. See [Vendor Management](/why-reelevant/technical-evaluators/security#vendor-management) for subprocessor details.
+No personal data is transferred outside the EU. Under the standard DPA, the controller grants general authorisation for subprocessors. Reelevant gives 30 days' advance notice of additions or replacements, and the controller has 15 days from receipt of the notice to object. See [Vendor Management](/why-reelevant/technical-evaluators/security#vendor-management) for subprocessor details.
 
 ## Security Measures
 
@@ -77,13 +77,15 @@ A summary of the technical and organisational measures. Full details are on [Sec
 
 | Area | Measure |
 |------|---------|
-| Assurance | SOC 2 Type 2 attestation (annual), annual external penetration test |
+| Assurance | SOC 2 Type 2 report as first-level audit evidence; annual external penetration test commissioned by Reelevant |
 | Encryption | TLS 1.2+ in transit, AES-256 at rest |
-| Access | SAML SSO, TOTP two-factor authentication, role- and Team-based permissions, quarterly access reviews |
+| Access | SAML SSO, TOTP two-factor authentication, role- and Team-based permissions |
+| Staff access | Quarterly access reviews and revocation within 24 hours of departure |
 | Production server access | Administrators connect via SSH exclusively through a dedicated bastion host. |
 | Isolation | Logical tenant isolation; each customer's data scoped to its company and Teams |
 | Traceability | In-product audit log, security logs retained 1 year |
-| Incidents | Personal data breach notification within 48 hours of detection |
+| Personal data breaches | Initial notice within 24 hours of becoming aware of the breach, updates every 48 hours, and answers to customer questions within 12 hours |
+| Recovery | Recovery point objective (RPO) of 24 hours, supported by twice-daily backups, and recovery time objective (RTO) of 24 hours |
 
 ## Data Subject Rights
 
