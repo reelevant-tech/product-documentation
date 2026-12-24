@@ -96,6 +96,8 @@ Two normalisations run silently and are worth knowing when you compare your data
 
 If your live Datasource requires credentials, see [Ingester authentication](/developer-docs/data-collection/ingester-authentication) before sending events.
 
+For direct Collector calls, [retry transient failures with exponential backoff and jitter](/developer-docs/data-collection/ingester-authentication#retries-and-backoff).
+
 The collector accepts direct calls, which is the right integration when the event only exists on your backend — an order confirmed by your payment provider, a subscription change, an offline purchase. Send the same envelope, and reuse the identity of the browsing session (`rlvt_clientId`) so the event joins the user's history:
 
 ```typescript
@@ -132,10 +134,9 @@ export const trackServerSidePurchase = async (
     },
   )
 
-  // The collector answers 204 even when fields are rejected — retry only on transport
-  // and 5xx failures, and check the Datasource logs for per-field problems.
-  if (response.status >= 500) {
-    throw new Error(`Reelevant collector unavailable: ${response.status}`)
+  // A 204 response can still mean fields were rejected. Check the Datasource logs.
+  if (response.status !== 204) {
+    throw new Error(`Reelevant collector returned HTTP ${response.status}`)
   }
 }
 ```

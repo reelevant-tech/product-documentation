@@ -105,6 +105,57 @@ En cas de succès, la réponse contient `status: "success"` ainsi que `data.curr
 | `403` | `1026` | La Datasource est en pause. | Réactivez la Datasource avant de réessayer. |
 | `404` | `601` | La Datasource est introuvable. | Vérifiez l'ID utilisé dans l'endpoint. |
 
+## Nouvelles tentatives et backoff
+
+Chaque intégration Ingester doit réessayer après un échec temporaire, avec un délai exponentiel plafonné et une part d'aléa (jitter). Réessayez en cas d'erreur réseau, de dépassement du délai ou de réponse `429 Too Many Requests` ou `5xx`, notamment `503 Service Unavailable`.
+
+Après une réponse `400`, `403` ou `404`, corrigez le payload, les identifiants, l'ID de la Datasource ou son état avant de réessayer. Un délai dépassé ne prouve pas que la collecte a échoué : prévoyez de gérer les événements en double.
+
+Passez l'URL du collecteur, l'en-tête `Authorization` si nécessaire et votre événement à cette fonction Node.js. Elle renvoie le même payload jusqu'à trois fois, avec un délai maximal de 10 secondes par tentative et une attente aléatoire dans une fenêtre qui double après chaque échec.
+
+```typescript
+import { setTimeout as delay } from 'node:timers/promises'
+
+export async function sendIngesterEvent(
+  url: string,
+  headers: HeadersInit,
+  event: Record<string, unknown>,
+): Promise<void> {
+  const requestHeaders = new Headers(headers)
+  requestHeaders.set('Content-Type', 'application/json')
+  const body = JSON.stringify(event)
+  const maxAttempts = 4
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const lastAttempt = attempt === maxAttempts - 1
+    let response: Response | undefined
+
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: requestHeaders,
+        body,
+        signal: AbortSignal.timeout(10_000),
+      })
+    } catch (error) {
+      if (lastAttempt) throw error
+    }
+
+    if (response) {
+      if (response.status === 204) return
+      const retryable = response.status === 429 || (response.status >= 500 && response.status < 600)
+      await response.body?.cancel().catch(() => undefined)
+      if (!retryable || lastAttempt) {
+        throw new Error(`Échec de la collecte : HTTP ${response.status}`)
+      }
+    }
+
+    const maxDelayMs = Math.min(4_000, 1_000 * 2 ** attempt)
+    await delay(Math.random() * maxDelayMs)
+  }
+}
+```
+
 ## Ressources associées
 
 - [Authentification de l'API](/fr/developer-docs/api-reference/authentication) — obtenir un token d'accès OAuth 2.0 de la plateforme.
