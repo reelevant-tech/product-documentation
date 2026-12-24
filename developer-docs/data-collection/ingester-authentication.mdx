@@ -105,6 +105,57 @@ A successful response has `status: "success"` and returns `data.current` and `da
 | `403` | `1026` | The Datasource is paused. | Resume the Datasource before retrying. |
 | `404` | `601` | The Datasource was not found. | Verify the ID used in the endpoint. |
 
+## Retries and backoff
+
+Every Ingester integration must retry transient failures with bounded exponential backoff and jitter. Retry network errors, timeouts, `429 Too Many Requests`, and `5xx` responses, including `503 Service Unavailable`.
+
+Do not retry `400`, `403`, or `404` until you correct the payload, credentials, Datasource ID, or Datasource state. A timeout does not prove that ingestion failed, so design your integration to handle duplicate events.
+
+Pass the Collector URL, any required `Authorization` header, and your event to this Node.js helper. It retries the same payload up to three times, with a 10-second timeout per attempt and a random delay within an exponentially increasing window.
+
+```typescript
+import { setTimeout as delay } from 'node:timers/promises'
+
+export async function sendIngesterEvent(
+  url: string,
+  headers: HeadersInit,
+  event: Record<string, unknown>,
+): Promise<void> {
+  const requestHeaders = new Headers(headers)
+  requestHeaders.set('Content-Type', 'application/json')
+  const body = JSON.stringify(event)
+  const maxAttempts = 4
+
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const lastAttempt = attempt === maxAttempts - 1
+    let response: Response | undefined
+
+    try {
+      response = await fetch(url, {
+        method: 'POST',
+        headers: requestHeaders,
+        body,
+        signal: AbortSignal.timeout(10_000),
+      })
+    } catch (error) {
+      if (lastAttempt) throw error
+    }
+
+    if (response) {
+      if (response.status === 204) return
+      const retryable = response.status === 429 || (response.status >= 500 && response.status < 600)
+      await response.body?.cancel().catch(() => undefined)
+      if (!retryable || lastAttempt) {
+        throw new Error(`Collector request failed: HTTP ${response.status}`)
+      }
+    }
+
+    const maxDelayMs = Math.min(4_000, 1_000 * 2 ** attempt)
+    await delay(Math.random() * maxDelayMs)
+  }
+}
+```
+
 ## Related
 
 - [API authentication](/developer-docs/api-reference/authentication) — obtain a platform OAuth 2.0 access token.
