@@ -1,0 +1,111 @@
+---
+title: 'Ingester authentication'
+description: 'Configure Basic or Bearer credentials for an Ingester Datasource and authenticate Collector requests'
+---
+
+```typescript
+import { env } from 'node:process'
+
+const { RLVT_DATASOURCE_ID, RLVT_INGESTER_TOKEN } = env
+if (!RLVT_DATASOURCE_ID || !RLVT_INGESTER_TOKEN) {
+  throw new Error('Set RLVT_DATASOURCE_ID and RLVT_INGESTER_TOKEN')
+}
+
+const response = await fetch(
+  `https://collector.reelevant.com/collect/${RLVT_DATASOURCE_ID}`,
+  {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RLVT_INGESTER_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ sku: 'TRAIL-42', stock: 18 }),
+  },
+)
+
+if (response.status !== 204) {
+  throw new Error(`Collector returned HTTP ${response.status}; expected 204`)
+}
+```
+
+This Node.js example sends a stock event to a custom Ingester Datasource configured for Bearer authentication. Adapt the JSON fields to your Datasource's Field Mapping. The successful response is `204 No Content`, with no response body.
+
+## Collector endpoints
+
+Authentication is optional for Ingester Datasources. The Collector checks credentials against the **live** Datasource version. If that version has no authentication configured, omit the `Authorization` header.
+
+All three endpoints use `POST` at `https://collector.reelevant.com`.
+
+| Endpoint | Required `id` |
+|---|---|
+| `/collect/{id}` | Datasource ID |
+| `/collect/{id}/rlvt` | Datasource ID |
+| `/collect/{id}/workflow-events` | Company ID or Datasource ID |
+
+## Supported credentials
+
+| Method | `payload.authentication` | Collector header |
+|---|---|---|
+| Bearer token | `{ "type": "bearer", "value": "<token>" }` | `Authorization: Bearer <value>` |
+| Basic authentication | `{ "type": "basic", "username": "<username>", "password": "<password>" }` | `Authorization: Basic <base64(username:password)>` |
+
+All credential fields are strings. For Basic authentication, Base64-encode the UTF-8 string `username:password`. The Collector matches the full header value exactly, including the scheme and separating space.
+
+These are credentials configured on the Datasource, not OAuth 2.0 tokens. The Collector does not check OAuth scopes or roles. Keep Collector credentials in a secret store and send them only from trusted code, not from a browser or mobile app.
+
+## Configure authentication
+
+Call `POST https://api.reelevant.com/v2/datasources/{id}/steps` with a platform OAuth 2.0 access token that has `update` permission on the Datasource.
+
+| Field | Type | Required for this request | Default | Description |
+|---|---|---|---|---|
+| `id` | String | Yes | None | ID of the Ingester Datasource to configure. |
+| `name` | String | Yes | None | Set to `patch`. |
+| `payload.authentication` | Object | Yes | None | One of the credential objects above. Include every field shown for the selected method. |
+
+Set `RLVT_ACCESS_TOKEN` to the platform access token and `RLVT_INGESTER_TOKEN` to the separate secret you want the Collector to accept. Set `RLVT_DATASOURCE_ID` to the Ingester Datasource ID.
+
+```typescript
+import { env } from 'node:process'
+
+const { RLVT_DATASOURCE_ID, RLVT_ACCESS_TOKEN, RLVT_INGESTER_TOKEN } = env
+if (!RLVT_DATASOURCE_ID || !RLVT_ACCESS_TOKEN || !RLVT_INGESTER_TOKEN) {
+  throw new Error('Set RLVT_DATASOURCE_ID, RLVT_ACCESS_TOKEN and RLVT_INGESTER_TOKEN')
+}
+
+const response = await fetch(
+  `https://api.reelevant.com/v2/datasources/${RLVT_DATASOURCE_ID}/steps`,
+  {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RLVT_ACCESS_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: 'patch',
+      payload: {
+        authentication: { type: 'bearer', value: RLVT_INGESTER_TOKEN },
+      },
+    }),
+  },
+)
+
+if (!response.ok) {
+  throw new Error(`Datasource configuration failed: HTTP ${response.status}`)
+}
+```
+
+A successful response has `status: "success"` and returns `data.current` and `data.next` for the remaining configuration steps. The patch updates the **draft** version. Publish the draft before sending requests with the new credentials.
+
+## Collector errors
+
+| HTTP status | Error code | Meaning | What to check |
+|---|---|---|---|
+| `400` | `1023` | `Invalid request`: missing or invalid credentials, or a missing body. | Check the body and compare the header with the live configuration. Credential errors return `400`, not `401`. |
+| `403` | `1026` | The Datasource is paused. | Resume the Datasource before retrying. |
+| `404` | `601` | The Datasource was not found. | Verify the ID used in the endpoint. |
+
+## Related
+
+- [API authentication](/developer-docs/api-reference/authentication) — obtain a platform OAuth 2.0 access token.
+- [Event Reference](/developer-docs/data-collection/events-reference) — build payloads for `/collect/{id}/rlvt`.

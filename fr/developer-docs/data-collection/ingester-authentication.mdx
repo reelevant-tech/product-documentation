@@ -1,0 +1,111 @@
+---
+title: 'Authentification des Datasources Ingester'
+description: 'Configurer des identifiants Basic ou Bearer pour une Datasource Ingester et authentifier les requêtes au collecteur'
+---
+
+```typescript
+import { env } from 'node:process'
+
+const { RLVT_DATASOURCE_ID, RLVT_INGESTER_TOKEN } = env
+if (!RLVT_DATASOURCE_ID || !RLVT_INGESTER_TOKEN) {
+  throw new Error('Renseignez RLVT_DATASOURCE_ID et RLVT_INGESTER_TOKEN')
+}
+
+const response = await fetch(
+  `https://collector.reelevant.com/collect/${RLVT_DATASOURCE_ID}`,
+  {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RLVT_INGESTER_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ sku: 'TRAIL-42', stock: 18 }),
+  },
+)
+
+if (response.status !== 204) {
+  throw new Error(`Le collecteur a renvoyé HTTP ${response.status} au lieu de 204`)
+}
+```
+
+Cet exemple Node.js envoie un événement de stock à une Datasource Ingester personnalisée configurée pour l'authentification Bearer. Adaptez les champs JSON au Field Mapping de votre Datasource. En cas de succès, la réponse est `204 No Content`, sans corps.
+
+## Endpoints du collecteur
+
+L'authentification est facultative pour les Datasources Ingester. Le collecteur vérifie les identifiants de la version **publiée** de la Datasource. Si cette version ne définit aucune authentification, omettez l'en-tête `Authorization`.
+
+Les trois endpoints utilisent la méthode `POST` sur `https://collector.reelevant.com`.
+
+| Endpoint | `id` requis |
+|---|---|
+| `/collect/{id}` | ID de la Datasource |
+| `/collect/{id}/rlvt` | ID de la Datasource |
+| `/collect/{id}/workflow-events` | ID de l'entreprise ou de la Datasource |
+
+## Méthodes d'authentification
+
+| Méthode | `payload.authentication` | En-tête du collecteur |
+|---|---|---|
+| Token Bearer | `{ "type": "bearer", "value": "<token>" }` | `Authorization: Bearer <value>` |
+| Authentification Basic | `{ "type": "basic", "username": "<username>", "password": "<password>" }` | `Authorization: Basic <base64(username:password)>` |
+
+Tous les champs d'identification sont des chaînes de caractères. Pour l'authentification Basic, encodez en Base64 la chaîne UTF-8 `username:password`. La valeur complète de l'en-tête doit correspondre exactement, y compris le schéma et l'espace qui le sépare de la valeur.
+
+Ces identifiants sont configurés sur la Datasource : ce ne sont pas des tokens OAuth 2.0. Le collecteur ne vérifie ni les scopes OAuth ni les rôles. Conservez ces identifiants dans un gestionnaire de secrets et ne les envoyez pas depuis un navigateur ou une application mobile.
+
+## Configurer l'authentification
+
+Appelez `POST https://api.reelevant.com/v2/datasources/{id}/steps` avec un token d'accès OAuth 2.0 de la plateforme disposant de la permission `update` sur la Datasource.
+
+| Champ | Type | Requis pour cette requête | Valeur par défaut | Description |
+|---|---|---|---|---|
+| `id` | Chaîne | Oui | Aucune | ID de la Datasource Ingester à configurer. |
+| `name` | Chaîne | Oui | Aucune | Utilisez `patch`. |
+| `payload.authentication` | Objet | Oui | Aucune | Un des objets ci-dessus. Renseignez tous les champs indiqués pour la méthode choisie. |
+
+Renseignez `RLVT_ACCESS_TOKEN` avec le token d'accès de la plateforme et `RLVT_INGESTER_TOKEN` avec le secret distinct que le collecteur doit accepter. Indiquez l'ID de la Datasource Ingester dans `RLVT_DATASOURCE_ID`.
+
+```typescript
+import { env } from 'node:process'
+
+const { RLVT_DATASOURCE_ID, RLVT_ACCESS_TOKEN, RLVT_INGESTER_TOKEN } = env
+if (!RLVT_DATASOURCE_ID || !RLVT_ACCESS_TOKEN || !RLVT_INGESTER_TOKEN) {
+  throw new Error('Renseignez RLVT_DATASOURCE_ID, RLVT_ACCESS_TOKEN et RLVT_INGESTER_TOKEN')
+}
+
+const response = await fetch(
+  `https://api.reelevant.com/v2/datasources/${RLVT_DATASOURCE_ID}/steps`,
+  {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${RLVT_ACCESS_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: 'patch',
+      payload: {
+        authentication: { type: 'bearer', value: RLVT_INGESTER_TOKEN },
+      },
+    }),
+  },
+)
+
+if (!response.ok) {
+  throw new Error(`Échec de configuration de la Datasource : HTTP ${response.status}`)
+}
+```
+
+En cas de succès, la réponse contient `status: "success"` ainsi que `data.current` et `data.next` pour les étapes de configuration restantes. Le patch modifie le **brouillon**. Publiez cette version avant d'envoyer des requêtes avec les nouveaux identifiants.
+
+## Erreurs du collecteur
+
+| Statut HTTP | Code d'erreur | Signification | Vérification |
+|---|---|---|---|
+| `400` | `1023` | `Invalid request` : identifiants absents ou invalides, ou corps de requête absent. | Vérifiez le corps et comparez l'en-tête à la configuration publiée. Une erreur d'authentification renvoie `400`, pas `401`. |
+| `403` | `1026` | La Datasource est en pause. | Réactivez la Datasource avant de réessayer. |
+| `404` | `601` | La Datasource est introuvable. | Vérifiez l'ID utilisé dans l'endpoint. |
+
+## Ressources associées
+
+- [Authentification de l'API](/fr/developer-docs/api-reference/authentication) — obtenir un token d'accès OAuth 2.0 de la plateforme.
+- [Référence des événements](/fr/developer-docs/data-collection/events-reference) — construire les payloads pour `/collect/{id}/rlvt`.

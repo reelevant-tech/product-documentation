@@ -423,7 +423,8 @@
                   "developer-docs/data-collection/overview",
                   "developer-docs/data-collection/web",
                   "developer-docs/data-collection/mobile",
-                  "developer-docs/data-collection/events-reference"
+                  "developer-docs/data-collection/events-reference",
+                  "developer-docs/data-collection/ingester-authentication"
                 ]
               },
               {
@@ -938,7 +939,8 @@
                   "fr/developer-docs/data-collection/overview",
                   "fr/developer-docs/data-collection/web",
                   "fr/developer-docs/data-collection/mobile",
-                  "fr/developer-docs/data-collection/events-reference"
+                  "fr/developer-docs/data-collection/events-reference",
+                  "fr/developer-docs/data-collection/ingester-authentication"
                 ]
               },
               {
