@@ -94,6 +94,8 @@ Deux normalisations sont appliquées silencieusement, à connaître si vous comp
 
 ## Collecte serveur à serveur
 
+Si la version publiée de votre Datasource exige des identifiants, consultez [Authentification des Datasources Ingester](/fr/developer-docs/data-collection/ingester-authentication) avant d'envoyer des événements.
+
 Le collecteur accepte les appels directs : c'est l'intégration adaptée lorsque l'événement n'existe que sur votre backend — commande confirmée par votre prestataire de paiement, changement d'abonnement, achat en magasin. Envoyez la même enveloppe et réutilisez l'identité de la session de navigation (`rlvt_clientId`) pour que l'événement rejoigne l'historique de l'utilisateur :
 
 ```typescript
@@ -130,7 +132,7 @@ export const trackServerSidePurchase = async (
     },
   )
 
-  // Le collecteur répond 200 même quand des champs sont rejetés — ne réessayez que sur
+  // Le collecteur répond 204 même quand des champs sont rejetés — ne réessayez que sur
   // erreur de transport ou 5xx, et consultez les logs de la Datasource pour les champs.
   if (response.status >= 500) {
     throw new Error(`Reelevant collector unavailable: ${response.status}`)

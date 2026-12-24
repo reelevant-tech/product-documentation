@@ -5,7 +5,9 @@ description: 'Authentification OAuth 2.0 avec Authorization Code + PKCE, les gra
 
 ## Vue d'ensemble
 
-L'API Reelevant utilise OAuth 2.0 pour l'authentification. Quatre types de grant sont pris en charge :
+Utilisez OAuth 2.0 pour authentifier les requêtes à l'API de gestion Reelevant. Le collecteur utilise des identifiants Basic ou Bearer facultatifs, propres à la Datasource. Voir [Authentification des Datasources Ingester](/fr/developer-docs/data-collection/ingester-authentication).
+
+L'API de gestion prend en charge quatre types de grant :
 
 | Type de grant | Cas d'usage |
 |------------|----------|
@@ -284,7 +286,7 @@ Deux secrets client au maximum peuvent être actifs simultanément, ce qui perme
 
 ## Utiliser les tokens d'accès
 
-Incluez le token d'accès dans chaque requête à l'API via l'en-tête `Authorization` :
+Incluez le token d'accès dans les requêtes aux endpoints protégés par OAuth via l'en-tête `Authorization` :
 
 ```
 Authorization: Bearer <access_token>

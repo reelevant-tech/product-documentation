@@ -5,7 +5,9 @@ description: 'OAuth 2.0 authentication with Authorization Code + PKCE, password,
 
 ## Overview
 
-The Reelevant API uses OAuth 2.0 for authentication. Four grant types are supported:
+Use OAuth 2.0 to authenticate requests to the Reelevant management API. The Collector instead uses optional Datasource-level Basic or Bearer credentials. See [Ingester authentication](/developer-docs/data-collection/ingester-authentication).
+
+The management API supports four grant types:
 
 | Grant Type | Use Case |
 |------------|----------|
@@ -284,7 +286,7 @@ Up to two client secrets can be active at once, allowing rotation. Revoking a se
 
 ## Using Access Tokens
 
-Include the access token in every API request via the `Authorization` header:
+Include the access token in requests to OAuth-protected endpoints via the `Authorization` header:
 
 ```
 Authorization: Bearer <access_token>
