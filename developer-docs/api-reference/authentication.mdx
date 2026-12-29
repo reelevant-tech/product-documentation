@@ -325,6 +325,10 @@ Inbound provisioning uses company-scoped bearer tokens instead of OAuth user tok
 
 Companies with SSO configured are automatically redirected to their identity provider during the OAuth authorize flow. If SSO is mandatory for the company, password-based login is disabled (except for service accounts).
 
+SSO routing considers only active email domains. A newly claimed domain is pending until its random token is published in a TXT record at `_reelevant-sso.<domain>` and verification succeeds. Verify it in SSO settings or with `POST /sso/config/domains/{domain}/verify`.
+
+Pending domains neither redirect users nor conflict across companies. Mandatory SSO requires at least one active domain.
+
 ## Error Handling
 
 | Error | HTTP Status | Cause |

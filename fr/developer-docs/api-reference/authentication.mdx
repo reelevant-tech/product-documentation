@@ -325,6 +325,10 @@ Le provisionnement entrant utilise des tokens bearer propres à une entreprise, 
 
 Les entreprises ayant configuré le SSO sont automatiquement redirigées vers leur fournisseur d'identité pendant le flux d'autorisation OAuth. Si le SSO est obligatoire pour l'entreprise, la connexion par mot de passe est désactivée (sauf pour les comptes de service).
 
+L'orientation SSO ne prend en compte que les domaines de messagerie actifs. Un domaine nouvellement revendiqué reste en attente jusqu'à ce que son jeton aléatoire soit publié dans un enregistrement TXT à `_reelevant-sso.<domain>` et que la vérification réussisse. Vérifiez-le dans les paramètres SSO ou avec `POST /sso/config/domains/{domain}/verify`.
+
+Les domaines en attente ne redirigent pas les utilisateurs et n'entrent pas en conflit entre entreprises. Le SSO obligatoire exige au moins un domaine actif.
+
 ## Gestion des erreurs
 
 | Erreur | Statut HTTP | Cause |
