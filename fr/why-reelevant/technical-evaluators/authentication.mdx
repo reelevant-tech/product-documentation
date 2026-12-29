@@ -37,12 +37,19 @@ Reelevant supporte l'intégration SSO avec le fournisseur d'identité de votre o
 
 | Paramètre | Description |
 |-----------|-------------|
-| URL du fournisseur d'identité | L'endpoint SSO de votre IdP |
+| Métadonnées du fournisseur d'identité | Métadonnées SAML XML exportées depuis votre IdP |
 | Entity ID | L'identifiant de Reelevant dans votre IdP |
+| Domaines de messagerie | Domaines pouvant envoyer les utilisateurs vers votre IdP une fois actifs |
 | Certificat | Certificat X.509 pour la vérification de confiance entre Reelevant et votre IdP |
 | Mapping d'attributs | Associez les attributs de l'assertion IdP aux champs utilisateur Reelevant (email, prénom, nom, intitulé de poste, téléphone, langue préférée) |
 | Rôle par défaut | Rôle attribué aux utilisateurs créés via la plateforme |
 | Mode utilisateur | `invitation` (par défaut) ou `create` — voir le provisionnement JIT ci-dessous |
+
+**Vérification de propriété des domaines :**
+
+Un domaine nouvellement revendiqué commence en attente et n'est pas utilisé pour orienter les connexions SSO. Reelevant génère un jeton de vérification aléatoire pour ce domaine. Publiez ce jeton dans un enregistrement TXT à `_reelevant-sso.<domain>`, puis lancez la vérification dans les paramètres SSO ou avec `POST /sso/config/domains/{domain}/verify`. Un contrôle réussi active le domaine et produit son URL de connexion.
+
+Seuls les domaines actifs entrent en conflit entre entreprises ; un domaine nouvellement revendiqué ne devient actif que par la vérification DNS. Une revendication en attente n'empêche pas le propriétaire légitime de revendiquer et vérifier le même domaine. Le SSO obligatoire exige au moins un domaine actif, afin que l'obligation ne puisse pas être activée tant que la preuve de propriété est en attente.
 
 **Provisionnement des utilisateurs :**
 
@@ -74,7 +81,7 @@ SCIM 2.0 (RFC 7643/7644) couvre `/Users` et `/Groups` avec un token bearer propr
 Consultez la [référence développeur SCIM](/fr/developer-docs/api-reference/scim) pour le détail du protocole, ou le [guide de configuration](/fr/product-guide/account/scim-provisioning) pour les options.
 
 <Info>
-La configuration SSO est gérée au niveau de l'organisation. Contactez votre équipe de compte Reelevant ou support@reelevant.com pour activer et configurer le SSO pour votre organisation.
+La configuration SSO est gérée au niveau de l'organisation, dans l'administration du compte, par les utilisateurs pouvant modifier les paramètres de l'entreprise.
 </Info>
 
 ## Modèle d'autorisation

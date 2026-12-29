@@ -26,6 +26,7 @@ You configure it yourself from the account administration section. Nobody at Ree
 - You need an administrator account in your identity provider.
 - Export the metadata of your identity provider. It is a file, or a page of text starting with `<EntityDescriptor`.
 - List the email domains your staff use, such as `acme.com`.
+- Make sure you can publish DNS records for these domains, or can ask someone who can.
 - Create the [roles](/product-guide/account/roles) and [Teams](/product-guide/account/teams) that new people should get.
 
 ## Setting It Up
@@ -37,10 +38,10 @@ The setup goes both ways: you describe your identity provider to Reelevant, then
     Go to the account administration section and open **Single sign-on**.
   </Step>
   <Step title="Add your email domains">
-    Fill in **Email domains**. Anyone whose email address ends with one of these domains is sent to your identity provider to log in.
+    Fill in **Email domains**. Anyone whose email address ends with one of these domains can use your identity provider once the domain is verified.
 
     <Warning>
-      A domain can only be claimed by one company. If it is already used elsewhere, saving is refused and you are told so.
+      New domains start as pending. They do not send anyone to your identity provider until ownership is verified.
     </Warning>
   </Step>
   <Step title="Paste the metadata of your identity provider">
@@ -62,7 +63,19 @@ The setup goes both ways: you describe your identity provider to Reelevant, then
     </Tip>
   </Step>
   <Step title="Save the configuration">
-    Click **Save configuration**. Reelevant then generates a signing certificate for your company, on its own.
+    Click **Save configuration**. Reelevant then generates a signing certificate and one verification token per domain.
+  </Step>
+  <Step title="Publish the ownership proof">
+    For each domain, copy its verification token into a TXT record named `_reelevant-sso.<domain>` in your DNS zone. Keep the token exactly as shown.
+
+    <Tip>
+      DNS changes can take time to become visible. Keep the record in place after verification.
+    </Tip>
+  </Step>
+  <Step title="Verify each domain">
+    Return to **Single sign-on** and start verification for the domain. Reelevant checks the TXT record and activates the domain.
+
+    Only active domains send people to your identity provider. A login URL appears only for an active domain.
   </Step>
   <Step title="Declare Reelevant in your identity provider">
     The section **What to declare in your identity provider** lists the values to copy across. Each one has a copy button.
@@ -84,7 +97,7 @@ The setup goes both ways: you describe your identity provider to Reelevant, then
 
 By default single sign-on is optional: people can still log in with their Reelevant password. Turn on **Require single sign-on** to refuse every other way in for your domains.
 
-The toggle stays unavailable until one login through your identity provider has succeeded. That is deliberate: it makes it impossible to lock your whole company out with a wrong setting.
+The toggle stays unavailable until at least one domain is active and one login through your identity provider has succeeded. That is deliberate: it makes it impossible to lock your whole company out with a wrong setting.
 
 <Warning>
   Changing the metadata or the domains of a working configuration makes the toggle unavailable again, until a login proves the new setting works.
@@ -109,7 +122,8 @@ Deleting removes the configuration, the certificate, and the redirection of your
 | What you see | What to check |
 |---|---|
 | Saving is refused because the metadata cannot be used | Export the metadata again. It must contain the login address of your identity provider and its certificate. |
-| Saving is refused because a domain is already used | The domain is claimed by another company. Contact your Reelevant contact. |
+| Saving is refused because a domain is already used | Another company has an active claim on the domain. Contact your Reelevant contact. A pending claim elsewhere does not block your verification. |
+| Domain verification fails | Check that the TXT record is named `_reelevant-sso.<domain>` and contains the exact token. Wait for the DNS change to become visible. |
 | A user is refused at login | With **Invitation only**, invite the person first. Otherwise check the [audit log](/product-guide/account/audit-log) for the reason. |
 | A user is created without an email address | Check the `email` line of the attribute mapping against what your identity provider sends. |
 | Nobody can log in after renewing the certificate | The new certificate is not declared yet in your identity provider. Copy it again. |

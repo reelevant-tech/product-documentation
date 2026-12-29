@@ -37,12 +37,19 @@ Reelevant supports SSO integration with your organisation's identity provider. W
 
 | Setting | Description |
 |---------|-------------|
-| Identity Provider URL | Your IdP's SSO endpoint |
+| Identity provider metadata | Exported SAML metadata XML from your IdP |
 | Entity ID | Reelevant's identifier in your IdP |
+| Email domains | Domains that can send users to your IdP once active |
 | Certificate | X.509 certificate for trust verification between Reelevant and your IdP |
 | Attribute mapping | Map IdP assertion attributes to Reelevant user fields (email, first name, last name, job title, phone, preferred language) |
 | Default role | Role assigned to users created via the platform |
 | User mode | `invitation` (default) or `create` — see JIT provisioning below |
+
+**Domain ownership verification:**
+
+A newly claimed domain starts pending and is not used for SSO login routing. Reelevant generates a random verification token for it. Publish the token in a TXT record at `_reelevant-sso.<domain>`, then trigger verification in SSO settings or with `POST /sso/config/domains/{domain}/verify`. A successful check activates the domain and produces its login URL.
+
+Only active domains conflict across companies; newly claimed domains become active only through DNS verification. Pending claims do not prevent the legitimate owner from claiming and verifying the same domain. Mandatory SSO requires at least one active domain, so enforcement cannot be enabled while ownership proof is still pending.
 
 **User provisioning:**
 
@@ -74,7 +81,7 @@ SCIM 2.0 (RFC 7643/7644) covers `/Users` and `/Groups` with a company-scoped bea
 See the [SCIM developer reference](/developer-docs/api-reference/scim) for the protocol detail, or the [setup guide](/product-guide/account/scim-provisioning) for the configuration options.
 
 <Info>
-SSO configuration is managed at the organisation level. Contact your Reelevant account team or support@reelevant.com to enable and configure SSO for your organisation.
+SSO configuration is managed at the organisation level in account administration, by users who can update company settings.
 </Info>
 
 ## Authorisation Model

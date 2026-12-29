@@ -26,6 +26,7 @@ Vous la configurez vous-même depuis la section d'administration du compte. Pers
 - Vous devez être administrateur chez votre fournisseur d'identité.
 - Exportez les métadonnées de votre fournisseur d'identité : un fichier, ou un texte qui commence par `<EntityDescriptor`.
 - Listez les domaines de messagerie de vos collaborateurs, par exemple `acme.com`.
+- Assurez-vous de pouvoir publier des enregistrements DNS sur ces domaines, ou de connaître quelqu'un qui le peut.
 - Créez les [rôles](/fr/product-guide/account/roles) et les [Teams](/fr/product-guide/account/teams) que les nouvelles personnes doivent recevoir.
 
 ## Mettre en place la configuration
@@ -37,10 +38,10 @@ La mise en place se fait dans les deux sens : vous décrivez votre fournisseur d
     Rendez-vous dans la section d'administration du compte et ouvrez **Authentification unique**.
   </Step>
   <Step title="Ajouter vos domaines de messagerie">
-    Renseignez **Domaines de messagerie**. Toute personne dont l'adresse se termine par l'un de ces domaines est envoyée vers votre fournisseur d'identité pour se connecter.
+    Renseignez **Domaines de messagerie**. Toute personne dont l'adresse se termine par l'un de ces domaines peut utiliser votre fournisseur d'identité une fois le domaine vérifié.
 
     <Warning>
-      Un domaine ne peut être revendiqué que par une seule entreprise. S'il est déjà utilisé ailleurs, l'enregistrement est refusé et vous en êtes informé.
+      Les nouveaux domaines commencent en attente. Ils n'envoient personne vers votre fournisseur d'identité tant que leur propriété n'est pas vérifiée.
     </Warning>
   </Step>
   <Step title="Coller les métadonnées de votre fournisseur d'identité">
@@ -62,7 +63,19 @@ La mise en place se fait dans les deux sens : vous décrivez votre fournisseur d
     </Tip>
   </Step>
   <Step title="Enregistrer la configuration">
-    Cliquez sur **Enregistrer la configuration**. Reelevant génère alors, de lui-même, un certificat de signature pour votre entreprise.
+    Cliquez sur **Enregistrer la configuration**. Reelevant génère alors un certificat de signature et un jeton de vérification par domaine.
+  </Step>
+  <Step title="Publier la preuve de propriété">
+    Pour chaque domaine, copiez son jeton de vérification dans un enregistrement TXT nommé `_reelevant-sso.<domain>` dans votre zone DNS. Reprenez le jeton exactement comme affiché.
+
+    <Tip>
+      Les changements DNS peuvent mettre du temps à devenir visibles. Conservez l'enregistrement en place après la vérification.
+    </Tip>
+  </Step>
+  <Step title="Vérifier chaque domaine">
+    Revenez dans **Authentification unique** et lancez la vérification du domaine. Reelevant contrôle l'enregistrement TXT et active le domaine.
+
+    Seuls les domaines actifs envoient les personnes vers votre fournisseur d'identité. Une URL de connexion n'apparaît que pour un domaine actif.
   </Step>
   <Step title="Déclarer Reelevant chez votre fournisseur d'identité">
     La section **À déclarer dans votre fournisseur d'identité** liste les valeurs à recopier. Chacune dispose d'un bouton de copie.
@@ -84,7 +97,7 @@ La mise en place se fait dans les deux sens : vous décrivez votre fournisseur d
 
 Par défaut, l'authentification unique est optionnelle : les personnes peuvent encore se connecter avec leur mot de passe Reelevant. Activez **Imposer l'authentification unique** pour refuser tout autre mode de connexion sur vos domaines.
 
-L'option reste indisponible jusqu'à ce qu'une connexion via votre fournisseur d'identité ait réussi. C'est volontaire : il devient impossible de bloquer l'accès de toute votre entreprise avec un réglage erroné.
+L'option reste indisponible jusqu'à ce qu'un domaine soit actif et qu'une connexion via votre fournisseur d'identité ait réussi. C'est volontaire : il devient impossible de bloquer l'accès de toute votre entreprise avec un réglage erroné.
 
 <Warning>
   Modifier les métadonnées ou les domaines d'une configuration qui fonctionne rend l'option de nouveau indisponible, jusqu'à ce qu'une connexion valide le nouveau réglage.
@@ -109,7 +122,8 @@ La suppression retire la configuration, le certificat et la redirection de vos d
 | Ce que vous voyez | Ce qu'il faut vérifier |
 |---|---|
 | L'enregistrement est refusé car les métadonnées sont inexploitables | Exportez-les à nouveau. Elles doivent contenir l'adresse de connexion de votre fournisseur d'identité et son certificat. |
-| L'enregistrement est refusé car un domaine est déjà utilisé | Le domaine est revendiqué par une autre entreprise. Contactez votre interlocuteur Reelevant. |
+| L'enregistrement est refusé car un domaine est déjà utilisé | Une autre entreprise détient une revendication active sur ce domaine. Contactez votre interlocuteur Reelevant. Une revendication en attente ailleurs ne bloque pas votre vérification. |
+| La vérification du domaine échoue | Vérifiez que l'enregistrement TXT est nommé `_reelevant-sso.<domain>` et contient le jeton exact. Attendez que le changement DNS devienne visible. |
 | Une personne est refusée à la connexion | Avec **Sur invitation uniquement**, invitez-la d'abord. Sinon, consultez le motif dans le [journal d'audit](/fr/product-guide/account/audit-log). |
 | Une personne est créée sans adresse e-mail | Vérifiez la ligne `email` de la correspondance des attributs par rapport à ce qu'envoie votre fournisseur d'identité. |
 | Plus personne ne peut se connecter après un renouvellement | Le nouveau certificat n'est pas encore déclaré chez votre fournisseur d'identité. Recopiez-le. |
