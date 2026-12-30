@@ -67,11 +67,13 @@ The Datagraph Object does not need its own row limit. If it sets one, that limit
 
 ## Avoiding Repeated Products
 
-When several Datagraph Object Nodes fill product slots one after the other, such as the blocks of a newsletter, the same product could show up twice. Exclusions stop that: a slot skips the products already shown by earlier slots.
+When Datagraph Object Nodes fill several product slots in a newsletter, exclusions can help you avoid showing the same product twice.
 
-Only earlier Datagraph Object Nodes on the same Branch whose Object is in the same [Object Family](/product-guide/datahub/datagraph) (a group of Objects that share the same fields) count as earlier slots. A store finder slot never removes products from a recommendation slot.
+**Exclude products from earlier slots automatically** is on by default. It selects eligible Datagraph Object Nodes earlier on the same Branch. Their Objects must share at least one [Object Family](/product-guide/datahub/datagraph) with yours (a group of Objects that share the same fields).
 
-This is on by default: **Exclude products from earlier slots automatically** is already switched on in each Datagraph Object Node. To let a slot show products again that earlier slots already show:
+The earlier Node must also return product or reference IDs with the matching answer role (a label that tells the Workflow what the IDs mean). The roles for products and references are `product_id` and `reference_id`, respectively.
+
+To stop updating the slot selection automatically:
 
 1. Open the Datagraph Object Node of the later slot.
 2. Switch off **Exclude products from earlier slots automatically**.
@@ -79,10 +81,14 @@ This is on by default: **Exclude products from earlier slots automatically** is 
 
 ![Automatic exclusions switched on in the Datagraph Object drawer, with the earlier Bestsellers slot selected](/images/workflows/workflow-automatic-exclusions.png)
 
-When the switch is on, the Node keeps the list of earlier slots up to date as you edit the Workflow. Tech admins can also pick slots by hand in **Exclude products from slots**, and add fixed product or reference IDs to always exclude.
+Turning the switch off keeps the slots already selected. To allow repeats from those slots, a tech admin can remove them from **Exclude products from slots**. IDs entered by hand stay in place.
+
+Selecting slots does not filter results on its own. When the Workflow runs, the later Object receives the IDs only if it has the matching parameter. It must use that parameter to filter IDs from selected slots and IDs entered by hand.
+
+Your data team only needs to set up the parameter for the type you want to exclude. That's `excluded_product_ids` for products or `excluded_reference_ids` for references.
 
 <Info>
-  To turn this off for your whole account, switch off the **Datagraph Object: automatic exclusions** feature flag in the Workflows settings → **Features** tab. Your data team must also prepare the Object to accept exclusions — see [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions).
+  To change the account default, go to **Features** in the Workflows settings and switch off **Datagraph Object: automatic exclusions**. See [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions) for Object setup.
 </Info>
 
 ## Using the Data Downstream

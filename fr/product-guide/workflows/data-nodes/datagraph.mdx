@@ -67,11 +67,13 @@ L'Objet Datagraph n'a pas besoin de sa propre limite de lignes. S'il en définit
 
 ## Éviter les produits en double
 
-Lorsque plusieurs Nodes Objet Datagraph remplissent des emplacements produits l'un après l'autre, comme les blocs d'une newsletter, un même produit pourrait apparaître deux fois. Les exclusions l'évitent : un emplacement ignore les produits déjà affichés par les emplacements précédents.
+Lorsque des Nodes Objet Datagraph remplissent plusieurs emplacements produits d'une newsletter, les exclusions peuvent vous aider à ne pas afficher deux fois le même produit.
 
-Seuls les Nodes Objet Datagraph précédents de la même Branche, dont l'Objet appartient à la même [famille d'objets](/fr/product-guide/datahub/datagraph) (un groupe d'Objets qui partagent les mêmes champs), comptent comme emplacements précédents. Un emplacement de recherche de magasins ne retire jamais de produits d'un emplacement de recommandation.
+**Exclure automatiquement les produits des emplacements précédents** est activé par défaut. La sélection concerne les Nodes Objet Datagraph précédents de la même Branche. Leurs Objets doivent partager au moins une [Famille d'objets](/fr/product-guide/datahub/datagraph) avec le vôtre (un groupe d'Objets qui partagent les mêmes champs).
 
-C'est activé par défaut : **Exclure automatiquement les produits des emplacements précédents** est déjà activé dans chaque Node Objet Datagraph. Pour qu'un emplacement puisse de nouveau afficher des produits déjà affichés plus haut :
+Le Node précédent doit aussi renvoyer des identifiants produit ou de référence avec le rôle de réponse correspondant (une étiquette qui indique leur signification). Les rôles des produits et des références sont respectivement `product_id` et `reference_id`.
+
+Pour arrêter la mise à jour automatique de la sélection :
 
 1. Ouvrez le Node Objet Datagraph de l'emplacement suivant.
 2. Désactivez **Exclure automatiquement les produits des emplacements précédents**.
@@ -79,10 +81,14 @@ C'est activé par défaut : **Exclure automatiquement les produits des emplaceme
 
 ![Exclusions automatiques activées dans le drawer Objet Datagraph, avec l'emplacement précédent Bestsellers sélectionné](/images/workflows/workflow-automatic-exclusions.png)
 
-Lorsque l'interrupteur est activé, le Node tient la liste des emplacements précédents à jour pendant que vous modifiez le Workflow. Les administrateurs techniques peuvent aussi choisir des emplacements à la main dans **Exclure les produits des emplacements**, et ajouter des identifiants produit ou de référence fixes à toujours exclure.
+Désactiver l'interrupteur conserve les emplacements déjà sélectionnés. Pour permettre à ces produits de réapparaître, un administrateur technique peut retirer les emplacements de la liste **Exclure les produits des emplacements**. Les identifiants saisis à la main restent en place.
+
+La sélection des emplacements ne filtre pas les résultats à elle seule. Quand le Workflow s'exécute, l'Objet suivant reçoit les identifiants si le paramètre correspondant existe. Il doit utiliser ce paramètre pour exclure les identifiants des emplacements sélectionnés et ceux saisis à la main.
+
+Votre équipe data configure seulement le paramètre nécessaire : `excluded_product_ids` pour les produits ou `excluded_reference_ids` pour les références.
 
 <Info>
-  Pour le désactiver sur tout votre compte, désactivez le feature flag **Objet Datagraph : exclusions automatiques** dans les paramètres des Workflows → onglet **Features**. Votre équipe data doit aussi préparer l'Objet pour accepter les exclusions — voir [Exclusions](/fr/advanced-guide/workflows/data-nodes/datagraph#exclusions).
+  Pour modifier le réglage par défaut du compte, désactivez **Objet Datagraph : exclusions automatiques** dans l'onglet **Features** des paramètres des Workflows. Consultez les [exclusions](/fr/advanced-guide/workflows/data-nodes/datagraph#exclusions) pour configurer l'Objet.
 </Info>
 
 ## Utiliser les données ensuite

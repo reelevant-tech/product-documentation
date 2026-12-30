@@ -107,7 +107,7 @@ For each answer, choose one of the following settings:
 
 ### How Roles Are Used
 
-- **Workflow behaviour:** `product_id` and `reference_id` let a later Datagraph Object Node exclude the products and references already returned by earlier slots whose Object is in the same Object Family. The Object receives them through its `excluded_product_ids` and `excluded_reference_ids` parameters — see [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions).
+- **Workflow behaviour:** Automatic mode is on by default. It selects earlier Datagraph Object Nodes on the same Branch whose Objects share at least one Object Family with the later Object and return an answer with role `product_id` or `reference_id`. Turning it off keeps the eligible slots already selected without adding new ones. At execution, the later Object receives IDs from selected slots and static IDs only through matching parameters it declares. To filter results, it must use the relevant parameter: `excluded_product_ids` for products or `excluded_reference_ids` for references. It only needs both to filter both types. See [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions).
 - **Analytics attribution:** roles identify references and products for impression attribution.
 - **Object Family validation:** an [Object Family](/advanced-guide/datahub/datagraph/entity-groups) field requiring a role must be matched by an Object answer with the same role.
 
