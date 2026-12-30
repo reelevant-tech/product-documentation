@@ -119,10 +119,18 @@ Le SDK met en cache les réponses réussies aux requêtes identiques pendant la 
 | `hints` | `boolean` | Non | `true` | Précharger les suggestions de chaque builder (Nodes amont compatibles, templates de Content, valeurs d'options) à sa création. Désactivez-la dans les scripts qui connaissent déjà les valeurs qu'ils définissent |
 | `tolerateMissingResources` | `boolean` | Non | `false` | Traiter une Datasource ou un Datagraph Object supprimé comme non configuré au lieu de lever une erreur, pour pouvoir charger et réparer un Workflow qui le référence encore |
 | `autoRefreshBindings` | `boolean \| object` | Non | `false` | Recalculer (avec debounce) les bindings des Content Nodes touchés par un changement |
-| `automaticExclusions` | `boolean` | Non | `true` | Faire exclure à chaque Node `datagraph-query` les réponses `product_id` et `reference_id` des Nodes `datagraph-query` précédents de ses Branches dont l'Objet partage une famille d'objets (Entity Group) avec le sien, à chaque modification validée lorsque `autoRefreshBindings` est défini ou que cette option vaut `true`. `false` laisse les Nodes en mode manuel, sauf ceux dont l'option `automaticExclusions` vaut `true`. L'option `automaticExclusions` d'un Node prime sur celle-ci |
+| `automaticExclusions` | `boolean` | Non | `true` | Mode de sélection des emplacements par défaut pour les Nodes `datagraph-query`. L'option `automaticExclusions` d'un Node prime sur celle du SDK. |
 | `resolveResourceGroupAttributes` | `() => Promise<Record<string, string[]>>` | Non | aucun | Renvoie les attributs des Teams (Resource Groups) du Workflow, utilisés par les suggestions d'options de `datagraph-query` |
 | `nodesWhitelist` | `Set<string>` | Non | aucun | Ne construire que ces ids de Node dans `use()`. Les autres Nodes restent dans la définition mais ne sont pas type checkés |
 | `compute` | `ComputeOptions` | Non | aucun | Exécuter `analyze()` et le calcul des Branches dans un worker plutôt que dans le thread appelant. Utile dans le navigateur uniquement |
+
+Le mode automatique sélectionne les Nodes `datagraph-query` précédents dont l'Objet partage au moins une Famille d'objets Datagraph (Entity Group) avec l'Objet suivant. Chaque source doit renvoyer une réponse portant le rôle `product_id` ou `reference_id`.
+
+Le SDK actualise la sélection à chaque modification validée du Workflow si `autoRefreshBindings` est activé ou si l'option `automaticExclusions` du SDK vaut explicitement `true`. Le mode manuel cesse d'ajouter automatiquement des emplacements, conserve ceux qui restent éligibles et retire ceux qui ne sont plus compatibles.
+
+La sélection ne dépend pas des paramètres de l'Objet suivant. À l'exécution, le Runner ajoute les identifiants des emplacements sélectionnés et les identifiants statiques aux valeurs déjà liées aux paramètres correspondants déclarés par cet Objet. Pour exclure ces identifiants, l'Objet doit utiliser le paramètre dans son filtre SQL.
+
+Seul le paramètre du type à exclure est nécessaire : `excluded_product_ids` pour les produits ou `excluded_reference_ids` pour les références. Voir [Exclusions](/fr/advanced-guide/workflows/data-nodes/datagraph#exclusions).
 
 ## Node builders
 

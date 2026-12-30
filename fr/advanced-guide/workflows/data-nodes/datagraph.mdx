@@ -130,11 +130,13 @@ flowchart TD
 
 ## Exclusions
 
-Lorsque plusieurs Nodes Objet Datagraph remplissent des emplacements produits successifs, comme les blocs d'une newsletter, un emplacement peut exclure les produits et références déjà renvoyés par les emplacements précédents. Aucun produit n'apparaît alors deux fois dans le même Content.
+Lorsque des Nodes Objet Datagraph remplissent des emplacements produits successifs, un Node peut utiliser les identifiants renvoyés par les emplacements précédents pour éviter les doublons. Le mode automatique sélectionne les emplacements ; l'Objet du Node suivant filtre ses résultats.
 
 ### Avant de commencer
 
-Le Node transmet les exclusions à son Objet par deux paramètres. Déclarez-les dans l'Objet et utilisez-les dans son filtre SQL, sinon le Node n'a aucun paramètre où transmettre les exclusions et les ignore :
+L'interrupteur ne dépend pas des paramètres de l'Objet. À l'exécution du Workflow, seuls les paramètres correspondants déclarés par l'Objet du Node suivant reçoivent les identifiants des emplacements sélectionnés et les identifiants statiques. Pour que ces identifiants influent sur les résultats, l'Objet doit utiliser le paramètre correspondant dans son filtre SQL.
+
+Déclarez et utilisez uniquement le paramètre correspondant au type d'identifiant à exclure, ou les deux si vous souhaitez exclure les deux types.
 
 | Paramètre de l'Objet | Reçoit |
 |----------------------|--------|
@@ -149,9 +151,9 @@ Un Node précédent est une source d'exclusion, ou emplacement, uniquement si le
 
 | Condition | Détail |
 |-----------|--------|
-| Plus tôt sur la même Branche | Le Node s'exécute avant ce Node sur la Branche, en tant qu'ancêtre dans le Workflow. Les Nodes des Branches sœurs ne sont jamais des sources. |
-| Même [famille d'objets](/fr/advanced-guide/datahub/datagraph/entity-groups) | Son Objet appartient à au moins une famille d'objets à laquelle appartient aussi l'Objet de ce Node. |
-| Sortie produit | Il renvoie une colonne de sortie avec le [rôle de réponse](/fr/advanced-guide/datahub/datagraph/annotations#rôles-des-réponses) `product_id` ou `reference_id`. Les valeurs `product_id` alimentent `excluded_product_ids`, les valeurs `reference_id` alimentent `excluded_reference_ids`. |
+| Node Objet Datagraph précédent | Le Node s'exécute avant le Node qui applique les exclusions, sur la même Branche. À la jonction de plusieurs Branches, chacune doit avoir une source correspondante. |
+| [Famille d'objets](/fr/advanced-guide/datahub/datagraph/entity-groups) commune | Les deux Objets partagent au moins une Famille d'objets. |
+| Sortie produit ou référence | Il renvoie une colonne de sortie avec le [rôle de réponse](/fr/advanced-guide/datahub/datagraph/annotations#rôles-des-réponses) `product_id` ou `reference_id`. |
 
 La règle de famille d'objets sépare les Objets sans rapport : un Objet de recherche de magasins ou de météo qui renvoie un `reference_id` ne retire jamais de produits d'un emplacement de recommandation produit.
 
@@ -161,7 +163,7 @@ La règle de famille d'objets sépare les Objets sans rapport : un Objet de rech
 |-------|-------------|
 | **Exclure automatiquement les produits des emplacements précédents** | Activé par défaut. Sélectionne chaque emplacement éligible et tient la liste à jour. Désactiver **Objet Datagraph : exclusions automatiques** dans les paramètres des Workflows → onglet **Features** masque l'interrupteur et laisse les Nodes en mode manuel, sauf ceux déjà activés. |
 | **Exclure les produits des emplacements** | Réservé aux administrateurs techniques. Choisit les emplacements éligibles à la main. Verrouillé tant que l'interrupteur automatique est activé, et désactivé lorsqu'aucun emplacement précédent n'est éligible. |
-| **Identifiants produit exclus** / **Identifiants de référence exclus** | Réservé aux administrateurs techniques. Identifiants statiques, saisis puis validés avec Entrée, toujours exclus. Ils sont conservés dans les deux modes. |
+| **Identifiants produit exclus** / **Identifiants de référence exclus** | Réservé aux administrateurs techniques. Identifiants statiques, saisis puis validés avec Entrée. Les deux modes les conservent et les transmettent au paramètre correspondant si l'Objet du Node suivant le déclare. |
 
 Tous les champs sont désactivés tant qu'aucun Objet n'est sélectionné.
 
@@ -169,10 +171,10 @@ Tous les champs sont désactivés tant qu'aucun Objet n'est sélectionné.
 
 ### Modes automatique et manuel
 
-- **Automatique (par défaut) :** chaque modification validée du Workflow réévalue les emplacements éligibles. Ajouter plus tôt un Node de la même famille d'objets l'ajoute aux exclusions ; le déplacer, le supprimer ou changer son Objet pour un Objet hors de la famille l'en retire.
+- **Automatique (par défaut) :** chaque modification validée du Workflow actualise la sélection. Les emplacements devenus éligibles sont ajoutés et ceux qui ne le sont plus sont retirés.
 - **Manuel :** les emplacements choisis restent tels que configurés. Un emplacement qui n'est plus éligible est retiré des exclusions ; les autres emplacements et les identifiants statiques sont conservés.
 
-Désactiver l'interrupteur automatique enregistre le Node en mode manuel et conserve les emplacements qu'il avait sélectionnés, que vous pouvez ensuite ajuster à la main. Le réactiver ramène le Node au comportement par défaut.
+Désactiver l'interrupteur arrête les mises à jour automatiques sans effacer les emplacements éligibles déjà sélectionnés. Vous pouvez ensuite modifier la sélection à la main. Réactiver l'interrupteur relance la sélection automatique.
 
 <Info>
   Un Workflow existant n'est pas réécrit à son ouverture : ses Nodes reçoivent leurs exclusions automatiques à la première modification validée du Workflow.

@@ -130,11 +130,13 @@ flowchart TD
 
 ## Exclusions
 
-When several Datagraph Object Nodes fill successive product slots, such as the blocks of a newsletter, a later slot can exclude the products and references already returned by earlier slots. No product then appears twice in the same Content.
+When Datagraph Object Nodes fill successive product slots, a later Node can use the IDs returned by earlier slots to avoid repeats. Automatic mode selects the slots; the later Object filters its results.
 
 ### Before you begin
 
-The Node passes exclusions to its Object through two parameters. Declare them in the Object and use them in its SQL filter, otherwise the Node has nothing to pass the exclusions to and ignores them:
+The automatic switch does not depend on the Object's parameters. When the Workflow runs, the later Object receives IDs from selected slots and static IDs only through matching parameters it declares. For those IDs to affect the results, the Object must use the matching parameter in its SQL filter.
+
+Declare and use only the parameter for the ID type you want to exclude, or both if you want to exclude both types.
 
 | Object parameter | Receives |
 |------------------|----------|
@@ -149,9 +151,9 @@ An earlier Node is an exclusion source, or slot, only when all three conditions 
 
 | Condition | Detail |
 |-----------|--------|
-| Earlier on the same Branch | The Node runs before this Node on the Branch, as an ancestor in the Workflow. Nodes on sibling Branches are never sources. |
-| Same [Object Family](/advanced-guide/datahub/datagraph/entity-groups) | Its Object belongs to at least one Object Family that this Node's Object also belongs to. |
-| Product output | It returns an output column with the `product_id` or `reference_id` [answer role](/advanced-guide/datahub/datagraph/annotations#answer-roles). `product_id` values feed `excluded_product_ids`, `reference_id` values feed `excluded_reference_ids`. |
+| Earlier Datagraph Object Node | The Node runs before the later Node on the same Branch. At a merge, a matching source must be available on each incoming Branch. |
+| Shared [Object Family](/advanced-guide/datahub/datagraph/entity-groups) | The two Objects share at least one Object Family. |
+| Product or reference output | It returns an output column with the `product_id` or `reference_id` [answer role](/advanced-guide/datahub/datagraph/annotations#answer-roles). |
 
 The Object Family rule keeps unrelated Objects apart: a store finder or a weather Object returning a `reference_id` never removes products from a product recommendation slot.
 
@@ -161,7 +163,7 @@ The Object Family rule keeps unrelated Objects apart: a store finder or a weathe
 |-------|-------------|
 | **Exclude products from earlier slots automatically** | On by default. Selects every eligible slot and keeps the list up to date. Turning **Datagraph Object: automatic exclusions** off in the Workflows settings → **Features** tab hides the switch and keeps Nodes in manual mode, except the Nodes already switched on. |
 | **Exclude products from slots** | Tech admins only. Picks eligible slots manually. Locked while the automatic switch is on, and disabled when no earlier slot is eligible. |
-| **Excluded product ids** / **Excluded reference ids** | Tech admins only. Static IDs, typed and confirmed with Enter, that are always excluded. They are kept in both modes. |
+| **Excluded product ids** / **Excluded reference ids** | Tech admins only. Static IDs, typed and confirmed with Enter. Both modes keep these IDs and pass them to the matching parameter if the later Object declares it. |
 
 All fields are disabled until an Object is selected.
 
@@ -169,10 +171,10 @@ All fields are disabled until an Object is selected.
 
 ### Automatic and manual modes
 
-- **Automatic (default):** each committed change of the Workflow re-evaluates the eligible slots. Adding an earlier Node of the same Object Family adds it to the exclusions; moving or removing it, or changing its Object to one outside the Object Family, removes it.
+- **Automatic (default):** each committed change to the Workflow refreshes the selection. Newly eligible slots are added, and slots that stop being eligible are removed.
 - **Manual:** the slots you picked stay as configured. A slot that stops being eligible is removed from the exclusions; the other slots and the static IDs are kept.
 
-Turning the automatic switch off saves the Node in manual mode and keeps the slots it selected, which you can then adjust manually. Turning it back on returns the Node to the default.
+Turning the switch off stops automatic selection updates without clearing the eligible slots already selected. You can then adjust the selection manually. Turning the switch back on resumes automatic selection.
 
 <Info>
   An existing Workflow is not rewritten when you open it: its Nodes get their automatic exclusions on the first committed change of the Workflow.
