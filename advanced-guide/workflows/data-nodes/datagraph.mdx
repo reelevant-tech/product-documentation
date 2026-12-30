@@ -130,17 +130,7 @@ flowchart TD
 
 ## Exclusions
 
-When Datagraph Object Nodes fill successive product slots, a later Node can use the IDs returned by earlier slots to avoid repeats. Automatic mode selects the slots; the later Object filters its results.
-
-### Before you begin
-
-The automatic switch does not depend on the Object's parameters. To filter products, the later Object must declare `excluded_product_ids` and use it in its SQL filter. The Runner passes product IDs to this parameter when the Workflow runs.
-
-| Object parameter | Receives |
-|------------------|----------|
-| `excluded_product_ids` (`string[]`) | The `product_id` values of the excluded slots, then the static product IDs |
-
-See [Parameters](/advanced-guide/datahub/datagraph/entities#parameters) for the guard that keeps a `NOT IN` filter valid when nothing is excluded. Exclusions are appended to any value you bind to `excluded_product_ids` in **Object parameters**; they never replace it.
+Automatic slot exclusion selects eligible earlier Datagraph Object Nodes to help avoid repeats across product slots.
 
 ### Which slots can be excluded
 
@@ -160,7 +150,6 @@ The Object Family rule keeps unrelated Objects apart: a store finder or a weathe
 |-------|-------------|
 | **Exclude products from earlier slots automatically** | On by default. Selects every eligible slot and keeps the list up to date. Turning **Datagraph Object: automatic exclusions** off in the Workflows settings → **Features** tab hides the switch and keeps Nodes in manual mode, except the Nodes already switched on. |
 | **Exclude products from slots** | Tech admins only. Picks eligible slots manually. Locked while the automatic switch is on, and disabled when no earlier slot is eligible. |
-| **Excluded product ids** | Tech admins only. Static product IDs, typed and confirmed with Enter. Both modes keep these IDs and pass them to `excluded_product_ids` if the later Object declares it. |
 
 All fields are disabled until an Object is selected.
 
@@ -169,7 +158,7 @@ All fields are disabled until an Object is selected.
 ### Automatic and manual modes
 
 - **Automatic (default):** each committed change to the Workflow refreshes the selection. Newly eligible slots are added, and slots that stop being eligible are removed.
-- **Manual:** the slots you picked stay as configured. A slot that stops being eligible is removed from the exclusions; the other slots and the static IDs are kept.
+- **Manual:** the slots you picked stay as configured. A slot that stops being eligible is removed from the exclusions; the other slots are kept.
 
 Turning the switch off stops automatic selection updates without clearing the eligible slots already selected. You can then adjust the selection manually. Turning the switch back on resumes automatic selection.
 
@@ -177,7 +166,7 @@ Turning the switch off stops automatic selection updates without clearing the el
   An existing Workflow is not rewritten when you open it: its Nodes get their automatic exclusions on the first committed change of the Workflow.
 </Info>
 
-![Automatic exclusions enabled: the slot picker is locked on Bestsellers and the static product ID SKU-1042 stays editable](/images/workflows/workflow-automatic-exclusions.png)
+![Automatic exclusions enabled: the slot picker is locked on Bestsellers](/images/workflows/workflow-automatic-exclusions.png)
 
 ### Example: Newsletter Product Slots
 
@@ -189,13 +178,13 @@ A newsletter Workflow chains three Datagraph Object Nodes on one Branch:
 | 2 | `Nearest stores` | Stores | `store_id` as `reference_id` |
 | 3 | `New arrivals` | Product recommendations | `product_id` |
 
-With automatic exclusions on slot 3, **Exclude products from slots** offers and selects only `Bestsellers`. `Nearest stores` is earlier on the Branch and returns a `reference_id`, but its Object is not in the Product recommendations family. At execution time, `New arrivals` receives the `product_id` values returned by `Bestsellers` in `excluded_product_ids`, plus the static ID `SKU-1042`.
+With automatic exclusions on slot 3, **Exclude products from slots** offers and selects only `Bestsellers`. `Nearest stores` is earlier on the Branch and returns a `reference_id`, but its Object is not in the Product recommendations family.
 
 ```mermaid
 flowchart LR
   A["Slot 1 · Bestsellers<br/>Product recommendations"] --> B["Slot 2 · Nearest stores<br/>Stores"]
   B --> C["Slot 3 · New arrivals<br/>Product recommendations"]
-  A -. "product_id → excluded_product_ids" .-> C
+  A -. "automatically selected" .-> C
   B -. "different Object Family: not a source" .-x C
 ```
 
