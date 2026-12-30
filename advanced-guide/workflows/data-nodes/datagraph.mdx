@@ -134,16 +134,13 @@ When Datagraph Object Nodes fill successive product slots, a later Node can use 
 
 ### Before you begin
 
-The automatic switch does not depend on the Object's parameters. When the Workflow runs, the later Object receives IDs from selected slots and static IDs only through matching parameters it declares. For those IDs to affect the results, the Object must use the matching parameter in its SQL filter.
-
-Declare and use only the parameter for the ID type you want to exclude, or both if you want to exclude both types.
+The automatic switch does not depend on the Object's parameters. To filter products, the later Object must declare `excluded_product_ids` and use it in its SQL filter. The Runner passes product IDs to this parameter when the Workflow runs.
 
 | Object parameter | Receives |
 |------------------|----------|
 | `excluded_product_ids` (`string[]`) | The `product_id` values of the excluded slots, then the static product IDs |
-| `excluded_reference_ids` (`string[]`) | The `reference_id` values of the excluded slots, then the static reference IDs |
 
-See [Parameters](/advanced-guide/datahub/datagraph/entities#parameters) for the guard that keeps a `NOT IN` filter valid when nothing is excluded. Exclusions are appended to any value you bind to these parameters in **Object parameters**; they never replace it.
+See [Parameters](/advanced-guide/datahub/datagraph/entities#parameters) for the guard that keeps a `NOT IN` filter valid when nothing is excluded. Exclusions are appended to any value you bind to `excluded_product_ids` in **Object parameters**; they never replace it.
 
 ### Which slots can be excluded
 
@@ -163,7 +160,7 @@ The Object Family rule keeps unrelated Objects apart: a store finder or a weathe
 |-------|-------------|
 | **Exclude products from earlier slots automatically** | On by default. Selects every eligible slot and keeps the list up to date. Turning **Datagraph Object: automatic exclusions** off in the Workflows settings → **Features** tab hides the switch and keeps Nodes in manual mode, except the Nodes already switched on. |
 | **Exclude products from slots** | Tech admins only. Picks eligible slots manually. Locked while the automatic switch is on, and disabled when no earlier slot is eligible. |
-| **Excluded product ids** / **Excluded reference ids** | Tech admins only. Static IDs, typed and confirmed with Enter. Both modes keep these IDs and pass them to the matching parameter if the later Object declares it. |
+| **Excluded product ids** | Tech admins only. Static product IDs, typed and confirmed with Enter. Both modes keep these IDs and pass them to `excluded_product_ids` if the later Object declares it. |
 
 All fields are disabled until an Object is selected.
 

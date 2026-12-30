@@ -83,9 +83,7 @@ Pour arrêter la mise à jour automatique de la sélection :
 
 Désactiver l'interrupteur conserve les emplacements déjà sélectionnés. Pour permettre à ces produits de réapparaître, un administrateur technique peut retirer les emplacements de la liste **Exclure les produits des emplacements**. Les identifiants saisis à la main restent en place.
 
-La sélection des emplacements ne filtre pas les résultats à elle seule. Quand le Workflow s'exécute, l'Objet suivant reçoit les identifiants si le paramètre correspondant existe. Il doit utiliser ce paramètre pour exclure les identifiants des emplacements sélectionnés et ceux saisis à la main.
-
-Votre équipe data configure seulement le paramètre nécessaire : `excluded_product_ids` pour les produits ou `excluded_reference_ids` pour les références.
+La sélection des emplacements ne filtre pas les résultats à elle seule. Demandez à votre équipe data de configurer `excluded_product_ids` sur l'Objet suivant. L'Objet doit l'utiliser pour exclure les produits des emplacements sélectionnés et les identifiants produit saisis à la main.
 
 <Info>
   Pour modifier le réglage par défaut du compte, désactivez **Objet Datagraph : exclusions automatiques** dans l'onglet **Features** des paramètres des Workflows. Consultez les [exclusions](/fr/advanced-guide/workflows/data-nodes/datagraph#exclusions) pour configurer l'Objet.
