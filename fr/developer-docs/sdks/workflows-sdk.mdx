@@ -128,9 +128,7 @@ Le mode automatique sélectionne les Nodes `datagraph-query` précédents dont l
 
 Le SDK actualise la sélection à chaque modification validée du Workflow si `autoRefreshBindings` est activé ou si l'option `automaticExclusions` du SDK vaut explicitement `true`. Le mode manuel cesse d'ajouter automatiquement des emplacements, conserve ceux qui restent éligibles et retire ceux qui ne sont plus compatibles.
 
-La sélection ne dépend pas des paramètres de l'Objet suivant. À l'exécution, le Runner ajoute les identifiants des emplacements sélectionnés et les identifiants statiques aux valeurs déjà liées aux paramètres correspondants déclarés par cet Objet. Pour exclure ces identifiants, l'Objet doit utiliser le paramètre dans son filtre SQL.
-
-Seul le paramètre du type à exclure est nécessaire : `excluded_product_ids` pour les produits ou `excluded_reference_ids` pour les références. Voir [Exclusions](/fr/advanced-guide/workflows/data-nodes/datagraph#exclusions).
+La sélection ne dépend pas des paramètres de l'Objet suivant. Si cet Objet déclare `excluded_product_ids`, le Runner ajoute les identifiants produit des emplacements sélectionnés et les identifiants produit statiques aux valeurs déjà liées à ce paramètre. L'Objet doit utiliser ce paramètre dans son filtre SQL pour exclure ces produits. Voir [Exclusions](/fr/advanced-guide/workflows/data-nodes/datagraph#exclusions).
 
 ## Node builders
 

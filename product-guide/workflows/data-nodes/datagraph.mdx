@@ -83,9 +83,7 @@ To stop updating the slot selection automatically:
 
 Turning the switch off keeps the slots already selected. To allow repeats from those slots, a tech admin can remove them from **Exclude products from slots**. IDs entered by hand stay in place.
 
-Selecting slots does not filter results on its own. When the Workflow runs, the later Object receives the IDs only if it has the matching parameter. It must use that parameter to filter IDs from selected slots and IDs entered by hand.
-
-Your data team only needs to set up the parameter for the type you want to exclude. That's `excluded_product_ids` for products or `excluded_reference_ids` for references.
+Selecting slots does not filter results on its own. Ask your data team to set up `excluded_product_ids` on the later Object. The Object must use it to exclude products from selected slots and product IDs entered by hand.
 
 <Info>
   To change the account default, go to **Features** in the Workflows settings and switch off **Datagraph Object: automatic exclusions**. See [Exclusions](/advanced-guide/workflows/data-nodes/datagraph#exclusions) for Object setup.

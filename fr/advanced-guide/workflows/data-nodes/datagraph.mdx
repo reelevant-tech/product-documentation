@@ -134,16 +134,13 @@ Lorsque des Nodes Objet Datagraph remplissent des emplacements produits successi
 
 ### Avant de commencer
 
-L'interrupteur ne dépend pas des paramètres de l'Objet. À l'exécution du Workflow, seuls les paramètres correspondants déclarés par l'Objet du Node suivant reçoivent les identifiants des emplacements sélectionnés et les identifiants statiques. Pour que ces identifiants influent sur les résultats, l'Objet doit utiliser le paramètre correspondant dans son filtre SQL.
-
-Déclarez et utilisez uniquement le paramètre correspondant au type d'identifiant à exclure, ou les deux si vous souhaitez exclure les deux types.
+L'interrupteur ne dépend pas des paramètres de l'Objet. Pour filtrer les produits, l'Objet suivant doit déclarer `excluded_product_ids` et l'utiliser dans son filtre SQL. Le Runner transmet les identifiants produit à ce paramètre lors de l'exécution du Workflow.
 
 | Paramètre de l'Objet | Reçoit |
 |----------------------|--------|
 | `excluded_product_ids` (`string[]`) | Les valeurs `product_id` des emplacements exclus, puis les identifiants produit statiques |
-| `excluded_reference_ids` (`string[]`) | Les valeurs `reference_id` des emplacements exclus, puis les identifiants de référence statiques |
 
-Voir [Paramètres](/fr/advanced-guide/datahub/datagraph/entities#paramètres) pour la garde qui garde un filtre `NOT IN` valide lorsque rien n'est exclu. Les exclusions s'ajoutent à la valeur que vous liez à ces paramètres dans **Paramètres de l'objet** ; elles ne la remplacent jamais.
+Voir [Paramètres](/fr/advanced-guide/datahub/datagraph/entities#paramètres) pour la condition qui maintient le filtre `NOT IN` valide en l'absence d'exclusions. Les exclusions s'ajoutent à la valeur que vous liez à `excluded_product_ids` dans **Paramètres de l'objet** ; elles ne la remplacent jamais.
 
 ### Quels emplacements peuvent être exclus
 
@@ -163,7 +160,7 @@ La règle de famille d'objets sépare les Objets sans rapport : un Objet de rech
 |-------|-------------|
 | **Exclure automatiquement les produits des emplacements précédents** | Activé par défaut. Sélectionne chaque emplacement éligible et tient la liste à jour. Désactiver **Objet Datagraph : exclusions automatiques** dans les paramètres des Workflows → onglet **Features** masque l'interrupteur et laisse les Nodes en mode manuel, sauf ceux déjà activés. |
 | **Exclure les produits des emplacements** | Réservé aux administrateurs techniques. Choisit les emplacements éligibles à la main. Verrouillé tant que l'interrupteur automatique est activé, et désactivé lorsqu'aucun emplacement précédent n'est éligible. |
-| **Identifiants produit exclus** / **Identifiants de référence exclus** | Réservé aux administrateurs techniques. Identifiants statiques, saisis puis validés avec Entrée. Les deux modes les conservent et les transmettent au paramètre correspondant si l'Objet du Node suivant le déclare. |
+| **Identifiants produit exclus** | Réservé aux administrateurs techniques. Identifiants produit statiques, saisis puis validés avec Entrée. Les deux modes les conservent et les transmettent à `excluded_product_ids` si l'Objet suivant le déclare. |
 
 Tous les champs sont désactivés tant qu'aucun Objet n'est sélectionné.
 
